@@ -1,5 +1,5 @@
 import {openDimensionStyle,closeDimensionStyle,applyDimensionStyle} from './dimension-style';
-import {scaleEntityUnits,scaleAnnotationStyle} from './drafting-geometry';
+import {expandBlockGeometry,scaleEntityUnits,scaleAnnotationStyle} from './drafting-geometry';
 // --- UI Subsystems: Toolbars, Properties, Layers, Tooltips, Styles, Modals & CleanScreen ---
 import { cad, recordState, getLayer, uid, requestRedraw } from './state';
 import {
@@ -1743,22 +1743,19 @@ import { cancelCurrentTool, updateToolbarActiveState } from './commands';
     }
 
     function zoomExtents() {
-      if (cad.entities.length === 0) {
-        cad.viewport.x = 0; cad.viewport.y = 0; cad.viewport.zoom = 1;
-        requestRedraw();
-        return;
-      }
+      // Frame visible geometry, not the origin, grid limits, or a startup viewport.
+      const visible=(e:any)=>{const layer=getLayer(e.layer);return layer.visible&&!layer.frozen;};
+      const entities=expandBlockGeometry(cad.entities.filter(visible),cad.blocks).filter(visible);
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      cad.entities.forEach(e => {
-        const b = getEntityBounds(e);
-        if (b && isFinite(b.xMin) && isFinite(b.xMax) && isFinite(b.yMin) && isFinite(b.yMax)) {
-          minX = Math.min(minX, b.xMin); minY = Math.min(minY, b.yMin);
-          maxX = Math.max(maxX, b.xMax); maxY = Math.max(maxY, b.yMax);
+      entities.forEach(e => {
+        const b=getEntityBounds(e);
+        if (b && [b.xMin,b.xMax,b.yMin,b.yMax].every(Number.isFinite)) {
+          minX=Math.min(minX,b.xMin);maxX=Math.max(maxX,b.xMax);
+          minY=Math.min(minY,b.yMin);maxY=Math.max(maxY,b.yMax);
         }
       });
-      if (!isFinite(minX) || !isFinite(maxX) || !isFinite(minY) || !isFinite(maxY)) {
-        cad.viewport.x = 0; cad.viewport.y = 0; cad.viewport.zoom = 1;
-        requestRedraw();
+      if (![minX,minY,maxX,maxY].every(Number.isFinite)) {
+        logConsole('ZOOM EXTENTS: No visible drawing objects. View unchanged.','info');
         return;
       }
       const spanX = Math.max(0.001, maxX - minX);

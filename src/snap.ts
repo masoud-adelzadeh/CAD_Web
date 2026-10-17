@@ -102,7 +102,7 @@ import { getDimensionGeometry, getHatchPolygon, tessellateSpline } from './entit
         } else if (e.type === 'polyline') {
           if (isTargetStretching) {
             e.points.forEach((pt, idx) => {
-              if (hotGrip.type === 'vertex' && idx === hotGrip.idx) return;
+              if ((hotGrip.type === 'vertex'||hotGrip.type === 'corner') && idx === hotGrip.idx) return;
               checkSnap(pt, 'endpoint', 'Vertex');
             });
           } else {

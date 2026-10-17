@@ -154,6 +154,9 @@ test.describe('Antigravity 2D CAD Studio - All Phases End-to-End Verification', 
       g.executeCommand('#100,200');
       // Enter relative coordinate @DX,DY
       g.executeCommand('@50,0');
+      // LINE now finishes after one segment; start another at the prior endpoint.
+      g.setTool('line');
+      g.executeCommand('#150,200');
       // Enter relative polar coordinate @Dist<Angle
       g.executeCommand('@100<90');
       // Cancel / finish

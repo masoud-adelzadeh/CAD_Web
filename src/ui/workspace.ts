@@ -28,6 +28,7 @@ const WDEFAULT = {
   consoleHeight: 76,
   consoleOpen: true,
   zen: false,
+  iconsOnly: false,
   panels: Object.fromEntries(
     Object.entries(PANEL_INFO).map(([id, o], i) => [
       id,
@@ -64,7 +65,7 @@ function loadState() {
     if (!raw) return;
     const previous = JSON.parse(raw);
     if (!previous || !previous.panels) return;
-    for (const field of ['leftWidth', 'rightWidth', 'bottomHeight', 'consoleHeight', 'consoleOpen', 'zen'] as const) {
+    for (const field of ['leftWidth', 'rightWidth', 'bottomHeight', 'consoleHeight', 'consoleOpen', 'zen', 'iconsOnly'] as const) {
       if (typeof previous[field] === typeof (WDEFAULT as any)[field]) {
         state[field] = previous[field];
       }
@@ -177,6 +178,8 @@ export function addToolbarLabels(toolbar: HTMLElement) {
       if (!label) { label = create('span', 'studio-tool-label'); btn.append(label); }
       label.textContent = names[t] || t;
       const hk = btn.querySelector('.hotkey')?.textContent || '';
+      btn.setAttribute('aria-label', label.textContent);
+      btn.title = label.textContent + (hk ? ` (${hk})` : '');
       btn.dataset.searchText = `${label.textContent} ${t} ${hk}`.toLowerCase();
       body.append(btn);
     }
@@ -288,6 +291,9 @@ function arrange() {
     cmdHistory.style.height = `${clamp(state.consoleHeight, 32, Math.max(40, window.innerHeight * 0.4))}px`;
   }
   workspace.classList.toggle('studio-zen', state.zen);
+  panels.tools?.classList.toggle('studio-icons-only', state.iconsOnly);
+  const iconsToggle = document.getElementById('studioIconsOnly') as HTMLInputElement | null;
+  if (iconsToggle) iconsToggle.checked = state.iconsOnly;
   for (const b of Array.from(document.querySelectorAll<HTMLElement>('.studio-toggle'))) {
     const id = b.dataset.studioPanel!;
     const on = id === 'console' ? state.consoleOpen : state.panels[id]?.open;
@@ -653,12 +659,15 @@ export function initWorkspaceDock() {
     create(
       'div',
       'studio-tool-filter',
-      '<input id="studioToolSearch" type="search" placeholder="Find command / tool…" aria-label="Search drawing tools" autocomplete="off">'
+      '<input id="studioToolSearch" type="search" placeholder="Find command / tool…" aria-label="Search drawing tools" autocomplete="off"><label class="studio-icons-toggle"><input id="studioIconsOnly" type="checkbox"> Icons only</label>'
     ),
     toolbar,
     create('div', 'studio-tool-help', 'Type a command anywhere on the canvas. Drag a title to float or dock.')
   );
   addToolbarLabels(toolbar);
+  const iconsOnly = toolContent.querySelector<HTMLInputElement>('#studioIconsOnly')!;
+  iconsOnly.checked = state.iconsOnly;
+  iconsOnly.onchange = () => { state.iconsOnly = iconsOnly.checked; arrange(); };
 
   for (const loc of ['left', 'right'] as const) {
     docks[loc] = create('aside', `studio-side-dock studio-${loc}`);

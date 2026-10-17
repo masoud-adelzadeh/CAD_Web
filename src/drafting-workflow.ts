@@ -22,10 +22,18 @@ function begin(tool: string, prompt: string) {
   cad.lastExecutedCommand = tool.toUpperCase();
   tell(prompt);
 }
+function restorePreviousView() {
+  const previous = previousViews.get(activeId);
+  if (previous) {
+    const current = {...cad.viewport}; cad.viewport = {...previous};
+    previousViews.set(activeId,current);
+  }
+  finish();
+}
 let clipboard: any = null;
-let previousView: any = null;
+const previousViews = new Map<string, any>();
 function rememberView() {
-  previousView = { ...cad.viewport };
+  previousViews.set(activeId, { ...cad.viewport });
 }
 function finish() {
   g().cancelCurrentTool();
@@ -163,12 +171,7 @@ export function handleWorkflowCommand(raw: string): boolean {
       return true;
     }
     if (['P', 'PREVIOUS'].includes(u)) {
-      if (previousView) {
-        const v = { ...cad.viewport };
-        cad.viewport = { ...previousView };
-        previousView = v;
-      }
-      finish();
+      restorePreviousView();
       return true;
     }
     if (['W', 'WINDOW'].includes(u)) {
@@ -176,7 +179,7 @@ export function handleWorkflowCommand(raw: string): boolean {
       return true;
     }
   }
-  if (['COPYCLIP', 'COPYBASE', 'PASTECLIP', 'PASTEORIG', 'PAN', 'P', 'Z', 'ZOOM', 'ZW', 'ZOOMWINDOW', 'ZE', 'ZOOMEXTENTS'].includes(u)) {
+  if (['COPYCLIP', 'COPYBASE', 'PASTECLIP', 'PASTEORIG', 'PAN', 'P', 'Z', 'ZOOM', 'ZW', 'ZOOMWINDOW', 'ZE', 'ZOOMEXTENTS', 'ZP', 'ZOOMPREVIOUS'].includes(u)) {
     if (u === 'COPYCLIP') copySelection();
     else if (u === 'COPYBASE') {
       if (!cad.selectedIds.size) {
@@ -187,6 +190,7 @@ export function handleWorkflowCommand(raw: string): boolean {
     }
     else if (u === 'PASTECLIP' || u === 'PASTEORIG') void startPaste(u === 'PASTEORIG');
     else if (u === 'PAN' || u === 'P') begin('pan', 'PAN: Drag with the left mouse button. Esc finishes. Middle-drag also pans.');
+    else if (u === 'ZP' || u === 'ZOOMPREVIOUS') restorePreviousView();
     else if (u === 'ZE' || u === 'ZOOMEXTENTS') {
       rememberView();
       g().zoomExtents();
@@ -263,7 +267,8 @@ export function handleWorkflowPoint(p: any, rawPoint = p): boolean {
   return false;
 }
 export function renderWorkflowPreview(ctx: CanvasRenderingContext2D) {
-  const p = cad.activeSnap || cad.activeTrackingSnap || { x: cad.mouse.worldX, y: cad.mouse.worldY };
+  const rawPoint = { x: cad.mouse.worldX, y: cad.mouse.worldY };
+  const p = cad.tool==='zoomwindow'||cad.tool==='zoom' ? rawPoint : cad.activeSnap || cad.activeTrackingSnap || rawPoint;
   if (cad.tool === 'pasteclip' && cad.commandData.payload) {
     const data = cad.commandData.payload, f = (unitMM[data.units] || 1) / (unitMM[cad.settings.units] || 1);
     const blocks = clone(data.blocks);
@@ -344,6 +349,7 @@ function paintTabs() {
       if (doc.id === activeId) {
         if (documents.length === 1) newDocument(); else switchDocument(documents.find(d => d.id !== doc.id).id);
       }
+      previousViews.delete(doc.id);
       documents = documents.filter(d => d.id !== doc.id);
       paintTabs();
       g().cadAutosave?.changed();

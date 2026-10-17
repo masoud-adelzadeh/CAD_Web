@@ -900,7 +900,13 @@ import {
         return { xMin: e.cx - e.r, yMin: e.cy - e.r, xMax: e.cx + e.r, yMax: e.cy + e.r, width: e.r * 2, height: e.r * 2 };
       }
       if (e.type === 'arc') {
-        return { xMin: e.cx - e.r, yMin: e.cy - e.r, xMax: e.cx + e.r, yMax: e.cy + e.r, width: e.r * 2, height: e.r * 2 };
+        const tau=2*Math.PI, raw=e.ccw===false?e.startAngle-e.endAngle:e.endAngle-e.startAngle;
+        const magnitude=Math.abs(raw)>=tau-1e-10?tau:((raw%tau)+tau)%tau;
+        const arc={startAngle:e.startAngle,sweep:(e.ccw===false?-1:1)*magnitude};
+        const angles=[e.startAngle,e.endAngle,...[0,Math.PI/2,Math.PI,3*Math.PI/2].filter(a=>arcContains(arc,a))];
+        const xs=angles.map(a=>e.cx+e.r*Math.cos(a)),ys=angles.map(a=>e.cy+e.r*Math.sin(a));
+        const xMin=Math.min(...xs),xMax=Math.max(...xs),yMin=Math.min(...ys),yMax=Math.max(...ys);
+        return {xMin,xMax,yMin,yMax,width:xMax-xMin,height:yMax-yMin};
       }
       if (e.type === 'ellipse') {
         const rot = e.rotation || 0;
@@ -2234,11 +2240,13 @@ import {
         grips.push({ entId: ent.id, type: 'midpoint', idx: 0, x: (ent.x1 + ent.x2) / 2, y: (ent.y1 + ent.y2) / 2 });
         grips.push({ entId: ent.id, type: 'endpoint', idx: 2, x: ent.x2, y: ent.y2 });
       } else if (ent.type === 'polyline') {
+        const edges=pathEdges(ent);
         ent.points.forEach((pt, i) => {
           grips.push({ entId: ent.id, type: 'vertex', idx: i, x: pt.x, y: pt.y });
-          if (i < ent.points.length - 1) {
-            const next = ent.points[i + 1];
-            grips.push({ entId: ent.id, type: 'midpoint', idx: i, x: (pt.x + next.x) / 2, y: (pt.y + next.y) / 2 });
+          const edge=edges[i];
+          if (edge) {
+            const mid={x:(edge.a.x+edge.b.x)/2,y:(edge.a.y+edge.b.y)/2};
+            grips.push({ entId: ent.id, type: 'midpoint', idx: i, ...mid });
           }
         });
       } else if (ent.type === 'rectangle') {
@@ -2401,8 +2409,25 @@ import {
 
     function applyGripStretch(grip, newPos, snap = null) {
       const ent = cad.entities.find(e => e.id === grip.entId);
-      if (!ent) return;
+      if (!ent || !isEntityEditable(ent) || !Number.isFinite(newPos?.x) || !Number.isFinite(newPos?.y)) return;
       const s = snap || ent; // Anchor to snapshot if available for jitter-free dragging
+
+      // A rectangle corner becomes a free vertex. Recompute from the original
+      // rectangle snapshot on EVERY preview frame, including after type conversion.
+      if (s.type === 'rectangle' && grip.type === 'corner') {
+        const points = pathVertices(s).map(p => ({...p}));
+        if (!Number.isInteger(grip.idx) || !points[grip.idx]) return;
+        if (pointDistance(points[grip.idx],newPos)<1e-10) {
+          const original=JSON.parse(JSON.stringify(s));
+          for (const key of Object.keys(ent)) delete ent[key];
+          Object.assign(ent,original);
+        } else {
+          points[grip.idx]={x:newPos.x,y:newPos.y};
+          Object.assign(ent,{type:'polyline',closed:true,points});
+          for (const key of ['x','y','width','height']) delete ent[key];
+        }
+        return;
+      }
 
       if (ent.type === 'line') {
         if (grip.type === 'endpoint') {
@@ -2452,18 +2477,7 @@ import {
           ent.r = Math.max(0.5, dist(s.cx, s.cy, newPos.x, newPos.y));
         }
       } else if (ent.type === 'rectangle') {
-        if (grip.type === 'corner') {
-          let oppX = s.x, oppY = s.y;
-          if (grip.idx === 0) { oppX = s.x + s.width; oppY = s.y + s.height; }
-          else if (grip.idx === 1) { oppX = s.x; oppY = s.y + s.height; }
-          else if (grip.idx === 2) { oppX = s.x; oppY = s.y; }
-          else if (grip.idx === 3) { oppX = s.x + s.width; oppY = s.y; }
-
-          ent.x = Math.min(newPos.x, oppX);
-          ent.y = Math.min(newPos.y, oppY);
-          ent.width = Math.max(0.1, Math.abs(newPos.x - oppX));
-          ent.height = Math.max(0.1, Math.abs(newPos.y - oppY));
-        } else if (grip.type === 'midpoint') {
+        if (grip.type === 'midpoint') {
           if (grip.idx === 0) { // Bottom edge
             const oppY = s.y + s.height;
             ent.y = Math.min(newPos.y, oppY);
@@ -2479,10 +2493,10 @@ import {
           }
         }
       } else if (ent.type === 'polyline') {
-        if (grip.type === 'vertex' && s.points && s.points[grip.idx]) {
+        if ((grip.type === 'vertex' || grip.type === 'corner') && s.points && s.points[grip.idx]) {
           ent.points = s.points.map((p, idx) => idx === grip.idx ? { ...p,x: newPos.x, y: newPos.y } : { ...p });
-        } else if (grip.type === 'midpoint' && s.points && grip.idx < s.points.length - 1) {
-          const p1 = s.points[grip.idx], p2 = s.points[grip.idx + 1];
+        } else if (grip.type === 'midpoint' && s.points && grip.idx>=0 && grip.idx < s.points.length-(s.closed?0:1)) {
+          const p1 = s.points[grip.idx], p2 = s.points[(grip.idx + 1)%s.points.length];
           const curMidX = (p1.x + p2.x) / 2, curMidY = (p1.y + p2.y) / 2;
           const dx = newPos.x - curMidX, dy = newPos.y - curMidY;
           ent.points = s.points.map((p, idx) => (idx === grip.idx || idx === (grip.idx + 1)%s.points.length) ? { ...p,x: p.x + dx, y: p.y + dy } : { ...p });

@@ -816,7 +816,12 @@ setRedrawHandler(requestRedraw);
       const baseForOrtho = (cad.commandData && (cad.commandData.p1 || cad.commandData.basePoint || (cad.commandData.points && cad.commandData.points[cad.commandData.points.length - 1]))) || (cad.hotGrip && cad.hotGripStartPos) || (cad.mouse.isDraggingEntities && cad.mouse.dragStartWorld);
       const cur = curSnap || (cad.settings.ortho && baseForOrtho ? ortho(baseForOrtho.x, baseForOrtho.y) : (cad.settings.snap ? applyGridSnap(wpos) : wpos));
 
-      if (handleWorkflowPoint(cur,wpos)) { requestRedraw(); return; }
+      const isViewWindow=cad.tool==='zoomwindow'||cad.tool==='zoom';
+      const firstViewCorner=isViewWindow&&!cad.commandData.p1;
+      if (handleWorkflowPoint(isViewWindow?wpos:cur,wpos)) {
+        if (firstViewCorner&&cad.tool==='zoomwindow') cad.commandData.windowPress={x:sx,y:sy};
+        requestRedraw(); return;
+      }
 
       // 0. Base Point Pick Mode for Block Creation
       if (cad.tool === 'block' && cad.toolPhase === 'PICK_BASE_POINT') {
@@ -1030,9 +1035,9 @@ setRedrawHandler(requestRedraw);
           recordState('Line');
           const line = createLine(cad.commandData.p1.x, cad.commandData.p1.y, target.x, target.y);
           cad.entities.push(line);
-          cad.commandData.p1 = target; // Continuous line chain
           cad.lastPoint = target;
-          logConsole('LINE: Specify next point (Enter/Esc to finish):', 'prompt-text');
+          logConsole('LINE: Created. Ready to select.', 'success');
+          cancelCurrentTool();
         }
         requestRedraw();
         return;
@@ -1074,7 +1079,7 @@ setRedrawHandler(requestRedraw);
             Math.abs(cur.x - p1.x), Math.abs(cur.y - p1.y)
           );
           cad.entities.push(rect);
-          cad.commandStep = 0;
+          cancelCurrentTool();
           logConsole('RECTANGLE: Created.', 'success');
         }
         requestRedraw();
@@ -1093,7 +1098,7 @@ setRedrawHandler(requestRedraw);
           if (r > 0) {
             recordState('Circle');
             cad.entities.push(createCircle(c.x, c.y, r));
-            cad.commandStep = 0;
+            cancelCurrentTool();
             logConsole(`CIRCLE: Created (R: ${r.toFixed(2)}).`, 'success');
           }
         }
@@ -1116,7 +1121,7 @@ setRedrawHandler(requestRedraw);
           if (solved) {
             recordState('Arc');
             cad.entities.push(createArc(solved.cx, solved.cy, solved.r, solved.startAngle, solved.endAngle, solved.ccw));
-            cad.commandStep = 0;
+            cancelCurrentTool();
             logConsole('ARC: Created.', 'success');
           }
         }
@@ -1315,8 +1320,7 @@ setRedrawHandler(requestRedraw);
           recordState(isLinear ? 'Linear Dimension' : 'Aligned Dimension');
           const newDim = createDimension(p1.x, p1.y, p2.x, p2.y, offsetDist, 'layer_dims', dimType, linearOrientation, dimX, dimY);
           cad.entities.push(newDim);
-          cad.commandStep = 0;
-          cad.commandData = {};
+          cancelCurrentTool();
           logConsole(`${toolLabel}: Created (${dimType} ${linearOrientation || ''}).`, 'success');
         }
         requestRedraw();
@@ -1780,7 +1784,8 @@ setRedrawHandler(requestRedraw);
             recordState('XLine');
             const xl = createXLine(b.x, b.y, dx, dy, cad.activeLayerId);
             cad.entities.push(xl);
-            logConsole('XLINE: Construction line placed. Specify next through-point (Enter/Esc to finish):', 'prompt-text');
+            logConsole('XLINE: Created.', 'success');
+            cancelCurrentTool();
           }
         }
         requestRedraw();
@@ -1800,7 +1805,8 @@ setRedrawHandler(requestRedraw);
             recordState('Ray');
             const r = createRay(b.x, b.y, dx, dy, cad.activeLayerId);
             cad.entities.push(r);
-            logConsole('RAY: Ray placed. Specify next through-point (Enter/Esc to finish):', 'prompt-text');
+            logConsole('RAY: Created.', 'success');
+            cancelCurrentTool();
           }
         }
         requestRedraw();
@@ -1812,7 +1818,8 @@ setRedrawHandler(requestRedraw);
         recordState('Point');
         const pt = createPoint(cur.x, cur.y, cad.activeLayerId);
         cad.entities.push(pt);
-        logConsole(`POINT: Point placed at (${cur.x.toFixed(2)}, ${cur.y.toFixed(2)}). Click to place more or Enter/Esc to finish.`, 'success');
+        logConsole(`POINT: Point placed at (${cur.x.toFixed(2)}, ${cur.y.toFixed(2)}).`, 'success');
+        cancelCurrentTool();
         requestRedraw();
         return;
       }
@@ -2140,6 +2147,13 @@ setRedrawHandler(requestRedraw);
     }
 
     function onMouseUp(e) {
+      if (e.button===0&&cad.tool==='zoomwindow'&&cad.commandData.windowPress) {
+        const start=cad.commandData.windowPress;delete cad.commandData.windowPress;
+        const rect=cad.canvas.getBoundingClientRect(),sx=e.clientX-rect.left,sy=e.clientY-rect.top;
+        if (Math.hypot(sx-start.x,sy-start.y)>=4) {
+          const p=screenToWorld(sx,sy);handleWorkflowPoint(p,p);requestRedraw();return;
+        }
+      }
       if(e.button===1&&middleStart){lastMiddleClick=Math.hypot(e.clientX-middleStart.x,e.clientY-middleStart.y)<4?Date.now():0;middleStart=null;}
       if (cad.mouse.isPanning) {
         cad.mouse.isPanning = false;
@@ -2646,7 +2660,9 @@ setRedrawHandler(requestRedraw);
       document.getElementById('sampleDrawings').onchange = (e) => loadSample(e.target.value);
 
       // View Controls
-      document.getElementById('btnZoomFit').onclick = zoomExtents;
+      document.getElementById('btnZoomFit').onclick = () => executeCommand('ZE');
+      document.getElementById('btnZoomWindow').onclick = () => executeCommand('ZW');
+      document.getElementById('btnZoomPrevious').onclick = () => executeCommand('ZP');
       document.getElementById('btnZoomIn').onclick = () => { cad.viewport.zoom *= 1.25; requestRedraw(); };
       document.getElementById('btnZoomOut').onclick = () => { cad.viewport.zoom *= 0.8; requestRedraw(); };
       document.getElementById('btnResetView').onclick = () => { cad.viewport.x = 0; cad.viewport.y = 0; cad.viewport.zoom = 1; requestRedraw(); };

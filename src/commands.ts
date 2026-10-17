@@ -1203,7 +1203,13 @@ import {
 
     function cancelGripStretch() {
       if (cad.hotGrip && cad.hotGripStartPos) {
-        applyGripStretch(cad.hotGrip, cad.hotGripStartPos);
+        const original=cad.hotGripEntitySnapshot;
+        const ent=cad.entities.find(e=>e.id===cad.hotGrip.entId);
+        if (original&&ent) {
+          const restored=JSON.parse(JSON.stringify(original));
+          for (const key of Object.keys(ent)) delete ent[key];
+          Object.assign(ent,restored);
+        } else applyGripStretch(cad.hotGrip, cad.hotGripStartPos);
         cad.hotGrip = null;
         cad.hotGripStartPos = null;
         cad.hotGripEntitySnapshot = null;
@@ -1256,7 +1262,7 @@ import {
           x: cad.hotGripStartPos.x + val * Math.cos(rad),
           y: cad.hotGripStartPos.y + val * Math.sin(rad)
         };
-        applyGripStretch(cad.hotGrip, target);
+        applyGripStretch(cad.hotGrip, target, cad.hotGripEntitySnapshot);
         logConsole(`** STRETCH ** Displaced by ${val.toFixed(2)} ${cad.settings.units}.`, 'success');
         cad.hotGrip = null;
         cad.hotGripStartPos = null;
@@ -1533,7 +1539,8 @@ import {
           if (cad.tool === 'line') {
             recordState('Line');
             cad.entities.push(createLine(last.x, last.y, target.x, target.y));
-            cad.commandData.p1 = target;
+            cad.lastPoint = target;
+            cancelCurrentTool();
             logConsole(`LINE: Added segment length ${val.toFixed(2)} ${cad.settings.units}.`, 'success');
             requestRedraw();
             return true;
@@ -1627,7 +1634,8 @@ import {
             const last = cad.commandData.p1;
             recordState('Line');
             cad.entities.push(createLine(last.x, last.y, x, y));
-            cad.commandData.p1 = { x, y };
+            cad.lastPoint = { x, y };
+            cancelCurrentTool();
             logConsole(`LINE: Point (${x.toFixed(2)}, ${y.toFixed(2)}) entered.`, 'success');
           }
           requestRedraw();
@@ -1645,6 +1653,19 @@ import {
           }
           requestRedraw();
           return true;
+        }
+        if (cad.tool === 'rectangle') {
+          if (cad.commandStep === 0) {
+            cad.commandData.p1 = {x,y}; cad.commandStep = 1;
+            logConsole('RECTANGLE: Specify opposite corner:', 'prompt-text');
+          } else {
+            const a=cad.commandData.p1;
+            if (Math.abs(x-a.x)<1e-12 || Math.abs(y-a.y)<1e-12) return true;
+            recordState('Rectangle');
+            cad.entities.push(createRectangle(Math.min(a.x,x),Math.min(a.y,y),Math.abs(x-a.x),Math.abs(y-a.y)));
+            cancelCurrentTool(); logConsole('RECTANGLE: Created.', 'success');
+          }
+          requestRedraw(); return true;
         }
         if (cad.tool === 'circle') {
           if (cad.commandStep === 0) {
@@ -1667,6 +1688,7 @@ import {
           const pt = createPoint(x, y, cad.activeLayerId);
           cad.entities.push(pt);
           logConsole(`POINT: Point placed at (${x.toFixed(2)}, ${y.toFixed(2)}).`, 'success');
+          cancelCurrentTool();
           requestRedraw();
           return true;
         }
@@ -1688,7 +1710,8 @@ import {
             const dx = x - b.x, dy = y - b.y;
             if (cad.tool === 'xline') cad.entities.push(createXLine(b.x, b.y, dx, dy, cad.activeLayerId));
             else cad.entities.push(createRay(b.x, b.y, dx, dy, cad.activeLayerId));
-            logConsole(`${cad.tool.toUpperCase()}: Entity placed. Specify next through-point:`, 'prompt-text');
+            logConsole(`${cad.tool.toUpperCase()}: Created.`, 'success');
+            cancelCurrentTool();
           }
           requestRedraw();
           return true;
