@@ -1,0 +1,2 @@
+import {defineConfig} from '@playwright/test';
+export default defineConfig({testDir:'./live-tests',testMatch:'**/*.spec.ts',workers:1,fullyParallel:false,timeout:30000,expect:{timeout:5000},reporter:'list',outputDir:'/tmp/cad-v2-live-artifacts',use:{baseURL:'https://localhost-0.taila91489.ts.net:9443',headless:true,viewport:{width:1280,height:900},launchOptions:{executablePath:'/snap/chromium/current/usr/lib/chromium-browser/chrome',chromiumSandbox:true}}});

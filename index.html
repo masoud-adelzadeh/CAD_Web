@@ -1,0 +1,3323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antigravity 2D CAD Studio v2 - Professional Drafting & Design</title>
+<style>
+:root {
+  --bg-dark: #18191d;
+  --bg-canvas: #121316;
+  --panel-bg: #1f2127;
+  --panel-header: #282a32;
+  --panel-border: #333642;
+  --text-main: #e2e4e9;
+  --text-muted: #8e94a5;
+  --accent: #2563eb;
+  --accent-hover: #3b82f6;
+  --accent-active: #1d4ed8;
+  --highlight: #00e5ff;
+  --danger: #ef4444;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-family);
+  background: var(--bg-dark);
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+}
+
+/* App Header */
+.app-header {
+  height: 44px;
+  background: var(--panel-header);
+  border-bottom: 1px solid var(--panel-border);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 10px;
+  gap: 8px;
+  flex-shrink: 0;
+  z-index: 200;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+
+.app-header::-webkit-scrollbar {
+  height: 3px;
+}
+.app-header::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+.app-header::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 3px;
+}
+.app-header::-webkit-scrollbar-thumb:hover {
+  background: #38bdf8;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  color: #fff;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.brand-badge {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.header-center {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+@media (max-width: 1250px) {
+  .app-header {
+    padding: 0 6px;
+    gap: 6px;
+  }
+  .header-center {
+    gap: 4px;
+  }
+  .header-actions {
+    gap: 3px;
+  }
+  .btn-sm {
+    padding: 3px 6px !important;
+    font-size: 11px !important;
+    gap: 4px !important;
+  }
+  #sampleDrawings {
+    max-width: 130px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 950px) {
+  .brand .brand-title {
+    display: none;
+  }
+}
+
+.btn {
+  background: #2a2d36;
+  color: var(--text-main);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.btn:hover {
+  background: #363a45;
+  border-color: #4b5162;
+  color: #fff;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-sm {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.select-input {
+  background: #2a2d36;
+  color: var(--text-main);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+}
+
+.select-input:hover {
+  border-color: #4b5162;
+}
+
+/* Workspace Layout */
+.workspace {
+  flex: 1;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Left Toolbar */
+.toolbar-left {
+  width: 48px;
+  background: var(--panel-bg);
+  border-right: 1px solid var(--panel-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0;
+  gap: 3px;
+  flex-shrink: 0;
+  z-index: 100;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.tool-group-divider {
+  width: 30px;
+  height: 1px;
+  background: var(--panel-border);
+  margin: 3px 0;
+}
+
+.tool-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 5px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.15s ease;
+}
+
+.tool-btn svg {
+  width: 17px;
+  height: 17px;
+  pointer-events: none;
+}
+
+.tool-btn .hotkey {
+  font-size: 8px;
+  position: absolute;
+  bottom: 1px;
+  right: 2px;
+  opacity: 0.7;
+  font-family: monospace;
+  pointer-events: none;
+}
+
+.tool-btn:hover {
+  background: #2a2d37;
+  color: #fff;
+  border-color: var(--panel-border);
+}
+
+.tool-btn.active {
+  background: rgba(37, 99, 235, 0.2);
+  color: #38bdf8;
+  border-color: var(--accent);
+}
+
+/* View Controls Overlay */
+.view-controls {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 50;
+  background: rgba(31, 33, 39, 0.85);
+  backdrop-filter: blur(4px);
+  padding: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--panel-border);
+}
+
+.view-btn {
+  width: 30px;
+  height: 30px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.view-btn:hover {
+  background: #2e323c;
+  color: #fff;
+}
+
+/* Rich Floating Tooltip (AutoCAD Style) */
+.cad-rich-tooltip {
+  position: fixed;
+  display: none;
+  background: rgba(15, 17, 23, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1px solid #38bdf8;
+  border-radius: 6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  padding: 10px 13px;
+  color: #e2e8f0;
+  font-size: 11px;
+  max-width: 270px;
+  z-index: 999999;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.cad-rich-tooltip .tt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-weight: 600;
+  font-size: 12px;
+  color: #fff;
+}
+
+.cad-rich-tooltip .tt-badge {
+  background: rgba(0, 229, 255, 0.15);
+  color: #00e5ff;
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-family: monospace;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+.cad-rich-tooltip .tt-desc {
+  color: #94a3b8;
+  line-height: 1.45;
+  margin-bottom: 6px;
+}
+
+.cad-rich-tooltip .tt-hint {
+  color: #38bdf8;
+  font-size: 10px;
+  border-top: 1px solid #334155;
+  padding-top: 5px;
+  margin-top: 4px;
+  font-style: italic;
+}
+
+/* Canvas Viewport */
+.canvas-container {
+  flex: 1;
+  position: relative;
+  background: var(--bg-canvas);
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+.canvas-container.panning {
+  cursor: grab !important;
+}
+
+#cadCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Dynamic Floating HUD */
+.coord-tooltip {
+  position: absolute;
+  background: rgba(17, 24, 39, 0.92);
+  backdrop-filter: blur(4px);
+  border: 1px solid #3b82f6;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-family: monospace;
+  color: #67e8f9;
+  pointer-events: none;
+  display: none;
+  z-index: 60;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+
+/* AutoCAD Dynamic Input Floating HUD */
+.dynamic-input-hud {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid #38bdf8;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-family: "Consolas", monospace;
+  font-size: 12px;
+  color: #38bdf8;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  display: none;
+  align-items: center;
+  gap: 5px;
+  z-index: 95;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+}
+.dynamic-input-hud .dyn-prompt {
+  color: #94a3b8;
+  font-size: 11px;
+}
+.dynamic-input-hud .dyn-val {
+  color: #38bdf8;
+  font-weight: 700;
+  font-size: 13px;
+}
+.dynamic-input-hud .dyn-hint {
+  color: #64748b;
+  font-size: 11px;
+  font-style: italic;
+}
+
+/* Light Theme Dynamic HUD */
+body.light-theme .dynamic-input-hud {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: #0284c7;
+  color: #0284c7;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+body.light-theme .dynamic-input-hud .dyn-prompt {
+  color: #64748b;
+}
+body.light-theme .dynamic-input-hud .dyn-val {
+  color: #0284c7;
+}
+body.light-theme .dynamic-input-hud .dyn-hint {
+  color: #94a3b8;
+}
+
+/* Floating Hatch Options Bar */
+.hatch-bar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(26, 29, 36, 0.96);
+  backdrop-filter: blur(6px);
+  border: 1px solid #00e5ff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  border-radius: 6px;
+  padding: 6px 14px;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  z-index: 500;
+  font-size: 12px;
+  color: #e2e8f0;
+}
+
+.hatch-bar select, .hatch-bar input {
+  background: #181a20;
+  border: 1px solid #374151;
+  color: #f1f5f9;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+
+/* Resizer Bars & Collapsible Panels */
+.panel-resizer-v {
+  width: 5px;
+  background: var(--panel-header);
+  border-left: 1px solid var(--panel-border);
+  border-right: 1px solid var(--panel-border);
+  cursor: col-resize;
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 120;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+}
+
+.panel-resizer-v:hover, .panel-resizer-v.resizing {
+  background: #0284c7;
+  border-color: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+}
+
+.panel-resizer-v .resizer-handle {
+  width: 2px;
+  height: 24px;
+  background: var(--text-muted);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.panel-resizer-v:hover .resizer-handle, .panel-resizer-v.resizing .resizer-handle {
+  background: #fff;
+}
+
+.panel-collapse-btn {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  width: 18px;
+  height: 36px;
+  background: #1e293b;
+  border: 1px solid var(--panel-border);
+  border-right: none;
+  border-radius: 5px 0 0 5px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  z-index: 125;
+  transition: all 0.15s ease;
+  box-shadow: -2px 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.panel-collapse-btn:hover {
+  background: #0284c7;
+  color: #fff;
+  border-color: #38bdf8;
+  transform: scale(1.05);
+}
+
+.panel-resizer-h {
+  height: 5px;
+  background: var(--panel-header);
+  border-top: 1px solid var(--panel-border);
+  border-bottom: 1px solid var(--panel-border);
+  cursor: row-resize;
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 160;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+}
+
+.panel-resizer-h:hover, .panel-resizer-h.resizing {
+  background: #0284c7;
+  border-color: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+}
+
+.panel-resizer-h .resizer-handle-h {
+  width: 32px;
+  height: 2px;
+  background: var(--text-muted);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.panel-resizer-h:hover .resizer-handle-h, .panel-resizer-h.resizing .resizer-handle-h {
+  background: #fff;
+}
+
+.panel-collapse-btn-h {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 14px;
+  background: #1e293b;
+  border: 1px solid var(--panel-border);
+  border-radius: 3px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  z-index: 165;
+  transition: all 0.15s ease;
+}
+
+.panel-collapse-btn-h:hover {
+  background: #0284c7;
+  color: #fff;
+  border-color: #38bdf8;
+}
+
+.toolbar-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 0 5px 0;
+  border-bottom: 1px solid var(--panel-border);
+  margin-bottom: 3px;
+}
+
+.panel-collapse-btn-toolbar {
+  width: 28px;
+  height: 18px;
+  background: #262931;
+  border: 1px solid var(--panel-border);
+  border-radius: 3px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.panel-collapse-btn-toolbar:hover {
+  background: #3b82f6;
+  color: #fff;
+  border-color: #60a5fa;
+}
+
+.toolbar-floating-expand {
+  position: absolute;
+  top: 14px;
+  left: 6px;
+  width: 22px;
+  height: 34px;
+  background: rgba(30, 41, 59, 0.92);
+  backdrop-filter: blur(4px);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  color: #38bdf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 110;
+  transition: all 0.15s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.toolbar-floating-expand:hover {
+  background: #0284c7;
+  color: #fff;
+  border-color: #38bdf8;
+  transform: scale(1.08);
+}
+
+/* Collapsed States */
+.toolbar-left.collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  overflow: hidden !important;
+  display: none !important;
+}
+
+.sidebar-right.collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+  border: none !important;
+  overflow: hidden !important;
+  display: none !important;
+}
+
+.cmd-history.collapsed {
+  height: 0 !important;
+  min-height: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom: none !important;
+  overflow: hidden !important;
+}
+
+body.resizing-h {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+
+body.resizing-v {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+body.resizing-v .sidebar-right,
+body.resizing-h .cmd-history {
+  transition: none !important;
+}
+
+/* Right Sidebar */
+.sidebar-right {
+  width: 280px;
+  background: var(--panel-bg);
+  border-left: 1px solid var(--panel-border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: 100;
+}
+
+.sidebar-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--panel-border);
+  background: var(--panel-header);
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 9px 0;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.tab-btn:hover {
+  color: #fff;
+}
+
+.tab-btn.active {
+  color: #38bdf8;
+  border-bottom-color: var(--accent);
+  background: var(--panel-bg);
+}
+
+.tab-content {
+  flex: 1;
+  overflow-y: auto;
+  display: none;
+  padding: 12px;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+.panel-section {
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Layers Table */
+.layers-table-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.layers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.layer-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: #262931;
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.layer-row:hover {
+  background: #2e323c;
+}
+
+.layer-row.active {
+  border-color: var(--accent);
+  background: rgba(37, 99, 235, 0.15);
+}
+
+.layer-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border-radius: 3px;
+}
+
+.layer-btn:hover {
+  color: #fff;
+  background: #374151;
+}
+
+.layer-btn.state-on {
+  color: #38bdf8;
+}
+
+.layer-btn.state-frozen {
+  color: #93c5fd;
+}
+
+.layer-btn.state-locked {
+  color: #f59e0b;
+}
+
+.layer-color-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.layer-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Property Inspector Grid */
+.prop-grid {
+  display: grid;
+  grid-template-columns: 85px 1fr;
+  row-gap: 8px;
+  column-gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+
+.prop-label {
+  color: var(--text-muted);
+}
+
+.prop-input {
+  background: #262931;
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  color: #fff;
+  font-size: 12px;
+  outline: none;
+  width: 100%;
+}
+
+.prop-input:focus {
+  border-color: var(--accent);
+}
+
+/* Command Prompt Bar */
+.bottom-bar {
+  background: var(--panel-bg);
+  border-top: 1px solid var(--panel-border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: 150;
+}
+
+.cmd-history {
+  height: 64px;
+  background: #141518;
+  padding: 6px 12px;
+  font-family: "Consolas", monospace;
+  font-size: 11px;
+  color: #cbd5e1;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--panel-border);
+  line-height: 1.45;
+}
+
+.cmd-line {
+  display: flex;
+  align-items: center;
+  padding: 5px 12px;
+  background: #1c1d22;
+  gap: 8px;
+}
+
+.cmd-prompt-label {
+  color: #38bdf8;
+  font-weight: 700;
+  font-size: 12px;
+  font-family: "Consolas", monospace;
+}
+
+.cmd-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-family: "Consolas", monospace;
+  font-size: 12px;
+}
+
+.cmd-actions {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.cmd-act-btn {
+  background: #1e293b;
+  border: 1px solid #0284c7;
+  color: #38bdf8;
+  border-radius: 3px;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.15s;
+}
+
+.cmd-act-btn:hover {
+  background: #0284c7;
+  color: #fff;
+}
+
+/* Status Bar */
+.status-bar {
+  height: 26px;
+  background: var(--panel-header);
+  border-top: 1px solid var(--panel-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.status-left, .status-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.status-toggles {
+  display: flex;
+  gap: 4px;
+}
+
+.toggle-chip {
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: #252830;
+  border: 1px solid var(--panel-border);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.toggle-chip.active {
+  background: rgba(37, 99, 235, 0.25);
+  color: #38bdf8;
+  border-color: var(--accent);
+}
+
+/* Modals */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+
+.modal-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  width: 440px;
+  max-width: 90vw;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 12px 16px;
+  background: var(--panel-header);
+  border-bottom: 1px solid var(--panel-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: 13px;
+  color: #fff;
+}
+
+.modal-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.modal-footer {
+  padding: 12px 16px;
+  background: var(--panel-header);
+  border-top: 1px solid var(--panel-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* --- Light Theme Palette (Paper Space / Architectural White) --- */
+body.light-theme {
+  --bg-dark: #f1f5f9;
+  --bg-canvas: #ffffff;
+  --panel-bg: #f8fafc;
+  --panel-header: #e2e8f0;
+  --panel-border: #cbd5e1;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --accent: #0284c7;
+  --accent-hover: #0369a1;
+  --accent-active: #075985;
+}
+
+body.light-theme .brand span {
+  color: #0f172a;
+}
+
+body.light-theme .btn {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+body.light-theme .btn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+body.light-theme .select-input {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+body.light-theme .tool-btn {
+  color: #64748b;
+}
+
+body.light-theme .tool-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+body.light-theme .tool-btn.active {
+  background: rgba(2, 132, 199, 0.15);
+  color: #0284c7;
+  border-color: #0284c7;
+}
+
+body.light-theme .layer-row {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+
+body.light-theme .layer-row:hover {
+  background: #f1f5f9;
+}
+
+body.light-theme .layer-row.active {
+  background: rgba(2, 132, 199, 0.1);
+  border-color: #0284c7;
+}
+
+body.light-theme .prop-input {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+body.light-theme .cmd-history {
+  background: #f8fafc;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+
+body.light-theme .cmd-line {
+  background: #e2e8f0;
+}
+
+body.light-theme .cmd-input {
+  color: #0f172a;
+}
+
+body.light-theme .toggle-chip {
+  background: #ffffff;
+  color: #64748b;
+  border-color: #cbd5e1;
+}
+
+body.light-theme .toggle-chip.active {
+  background: rgba(2, 132, 199, 0.15);
+  color: #0284c7;
+  border-color: #0284c7;
+}
+
+body.light-theme .view-controls {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: #cbd5e1;
+}
+
+body.light-theme .view-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+body.light-theme .modal-card {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+body.light-theme .modal-header {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+body.light-theme .modal-footer {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+body.light-theme .hatch-bar {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: #0284c7;
+  color: #0f172a;
+}
+
+/* --- Large Modal & Steel Library Styles --- */
+.modal-card-lg {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  width: 780px;
+  max-width: 95vw;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+  color: var(--text-main);
+  overflow: hidden;
+}
+
+.steel-container {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  gap: 16px;
+  height: 480px;
+  overflow: hidden;
+}
+
+.steel-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-right: 1px solid var(--panel-border);
+  padding-right: 12px;
+  overflow-y: hidden;
+}
+
+.steel-cat-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.steel-cat-btn {
+  padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.steel-cat-btn:hover {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+}
+
+.steel-cat-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #38bdf8;
+}
+
+.steel-list {
+  flex: 1;
+  overflow-y: auto;
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  background: rgba(0,0,0,0.2);
+  display: flex;
+  flex-direction: column;
+}
+
+.steel-item {
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-family: monospace;
+  color: var(--text-main);
+  transition: background 0.1s;
+}
+
+.steel-item:hover {
+  background: rgba(56, 189, 248, 0.15);
+}
+
+.steel-item.active {
+  background: rgba(56, 189, 248, 0.25);
+  border-left: 3px solid #38bdf8;
+  color: #38bdf8;
+  font-weight: 700;
+}
+
+.steel-detail-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.steel-preview-box {
+  width: 100%;
+  height: 200px;
+  background: #0b0f19;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+body.light-theme .steel-preview-box {
+  background: #ffffff;
+}
+
+.steel-props-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.steel-props-table td, .steel-props-table th {
+  padding: 4px 6px;
+  border: 1px solid var(--panel-border);
+}
+
+.steel-props-table th {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.status-unit-badge {
+  padding: 2px 8px;
+  background: rgba(56, 189, 248, 0.12);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: monospace;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s;
+}
+
+.status-unit-badge:hover {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: #38bdf8;
+}
+
+body.light-theme .modal-card-lg {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+body.light-theme .steel-sidebar {
+  border-right-color: #cbd5e1;
+}
+
+body.light-theme .steel-list {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+body.light-theme .steel-item {
+  border-bottom-color: #e2e8f0;
+  color: #1e293b;
+}
+
+body.light-theme .steel-item:hover {
+  background: #e0f2fe;
+}
+
+body.light-theme .steel-item.active {
+  background: #bae6fd;
+  color: #0369a1;
+}
+
+body.light-theme .steel-cat-btn {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+body.light-theme .steel-cat-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+/* --- OSNAP Split Button & Flyout Quick Menu --- */
+.toggle-group {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: 3px;
+  background: #252830;
+  border: 1px solid var(--panel-border);
+  position: relative;
+}
+
+.toggle-group .toggle-chip {
+  border: none;
+  background: transparent;
+  border-radius: 3px 0 0 3px;
+  padding: 2px 6px;
+}
+
+.toggle-group .toggle-chip.active {
+  background: rgba(37, 99, 235, 0.25);
+  color: #38bdf8;
+}
+
+.toggle-chip-arrow {
+  padding: 2px 5px;
+  cursor: pointer;
+  font-size: 8px;
+  color: var(--text-muted);
+  border-left: 1px solid var(--panel-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  transition: all 0.15s ease;
+  border-radius: 0 3px 3px 0;
+}
+
+.toggle-chip-arrow:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+/* Floating Quick Menu for OSNAP */
+.osnap-flyout-menu {
+  position: absolute;
+  bottom: 28px;
+  left: 0;
+  background: #1e2128;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  padding: 6px 0;
+  min-width: 260px;
+  z-index: 2000;
+  display: none;
+  font-size: 11px;
+}
+
+.osnap-flyout-menu.show {
+  display: block;
+}
+
+.osnap-flyout-header {
+  padding: 4px 12px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--panel-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.osnap-flyout-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--text-main);
+  transition: background 0.12s ease;
+}
+
+.osnap-flyout-item:hover {
+  background: rgba(56, 189, 248, 0.15);
+  color: #ffffff;
+}
+
+.osnap-flyout-glyph {
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #22c55e;
+  flex-shrink: 0;
+}
+
+.osnap-flyout-name {
+  flex: 1;
+  font-weight: 500;
+}
+
+.osnap-flyout-shortcut {
+  font-family: monospace;
+  font-size: 9px;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.osnap-flyout-divider {
+  height: 1px;
+  background: var(--panel-border);
+  margin: 4px 0;
+}
+
+.osnap-flyout-actions {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 12px;
+  font-size: 10px;
+}
+
+.osnap-flyout-link {
+  color: #38bdf8;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.osnap-flyout-link:hover {
+  text-decoration: underline;
+}
+
+/* Cursor Context Snap Override Menu (Shift + Right Click) */
+.osnap-cursor-menu {
+  position: fixed;
+  background: #1e2128;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+  padding: 6px 0;
+  min-width: 220px;
+  z-index: 5000;
+  display: none;
+  font-size: 11px;
+}
+
+.osnap-cursor-menu.show {
+  display: block;
+}
+
+/* OSNAP Settings Modal Grid */
+.osnap-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.osnap-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.osnap-card:hover {
+  background: rgba(56, 189, 248, 0.08);
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.osnap-card input[type="checkbox"] {
+  margin-top: 2px;
+  cursor: pointer;
+}
+
+.osnap-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.osnap-card-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.osnap-card-desc {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+body.light-theme .toggle-group {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+body.light-theme .toggle-chip-arrow:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+body.light-theme .osnap-flyout-menu,
+body.light-theme .osnap-cursor-menu {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.15);
+}
+
+body.light-theme .osnap-flyout-item:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+body.light-theme .osnap-card {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+body.light-theme .osnap-card:hover {
+  background: #f0f9ff;
+  border-color: #38bdf8;
+}
+
+/* --- Clean Print Styling (Media Print) --- */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .app-header, .toolbar-left, .sidebar-right, .bottom-bar, .view-controls, .hatch-bar, .cad-rich-tooltip, .coord-tooltip, .dynamic-input-hud, .modal-overlay {
+    display: none !important;
+  }
+  .workspace {
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .canvas-container {
+    background: #ffffff !important;
+    width: 100vw !important;
+    height: 100vh !important;
+  }
+  #cadCanvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+}
+
+/* === Dockable, resizable CAD workspace === */
+.cmd-line{position:relative;}
+.studio-command-suggest{position:absolute;display:none;left:10px;bottom:calc(100% + 5px);z-index:440;min-width:250px;width:min(360px,60vw);max-height:220px;overflow-y:auto;background:#222b38;border:1px solid #48617a;box-shadow:0 10px 30px rgba(0,0,0,.5);border-radius:6px;padding:5px;}
+.studio-command-suggest button{width:100%;display:flex;justify-content:space-between;gap:8px;background:transparent;border:0;border-radius:4px;padding:7px 10px;color:#d7e6f4;font-size:11px;cursor:pointer;text-align:left;}
+.studio-command-suggest button:hover,.studio-command-suggest button.highlighted{background:#235376;color:#fff;}
+.studio-command-suggest code{font-size:10px;color:#7fd9fa;}
+
+.studio-viewbar {height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;background:#191c24;border-bottom:1px solid #353c4b;padding:0 9px;gap:10px;position:relative;z-index:120;}
+.studio-viewbar-left,.studio-viewbar-right {display:flex;align-items:center;gap:5px;min-width:0;}
+.studio-workspace-wordmark{font-size:10px;letter-spacing:.08em;font-weight:800;color:#71849f;padding:0 10px 0 4px}
+.studio-view-btn{font:500 11px var(--font-family);white-space:nowrap;background:transparent;border:1px solid transparent;border-radius:5px;color:#adb8ca;cursor:pointer;padding:6px 8px;transition:background .1s;}
+.studio-view-btn:hover{background:#303b4b;color:#fff}
+.studio-view-btn.active{background:#13344c;color:#70d6ff;border:1px solid #246386}
+.studio-divider{width:1px;height:18px;background:#3d4556;margin:0 5px}
+.studio-layout-tip{font-size:10px;color:#72819a;white-space:nowrap}
+.studio-workspace{display:flex;min-height:0;align-items:stretch;}
+.studio-side-dock{display:flex;flex-direction:column;position:relative;flex:none;min-width:0;min-height:0;background:var(--panel-bg);overflow:hidden;}
+.studio-side-dock:empty{display:none}
+.studio-side-dock.studio-empty{display:none}
+.studio-side-dock.studio-left{border-right:1px solid #384252}
+.studio-side-dock.studio-right{border-left:1px solid #384252}
+.studio-dock-gutter{height:100%;width:6px;flex:0 0 6px;cursor:col-resize;background:#202633;position:relative;touch-action:none}
+.studio-dock-gutter:hover,.studio-dock-gutter.studio-resizing{background:#256c93}
+.studio-dock-gutter.studio-empty{display:none}
+.studio-splitter{flex:0 0 6px;background:#202633;cursor:row-resize;touch-action:none;position:relative;border-top:1px solid #3a4452;border-bottom:1px solid #111923}
+.studio-splitter:hover,.studio-splitter.studio-resizing{background:#2c86b7}
+.studio-panel{display:flex;flex-direction:column;min-height:90px;min-width:0;overflow:hidden;background:var(--panel-bg);border-radius:0;}
+.studio-panel-title{height:32px;min-height:32px;display:flex;gap:7px;align-items:center;padding:0 7px 0 11px;background:#252b37;border-bottom:1px solid #394252;cursor:grab;touch-action:none;color:#d9e1ed;}
+.studio-panel-title:active{cursor:grabbing}
+.studio-panel-title-label{font-size:11px;font-weight:700;flex:1;letter-spacing:.025em;}
+.studio-panel-title-icon{font-size:12px;color:#71c8eb}
+.studio-panel-actions{display:flex;align-items:center;gap:2px}
+.studio-icon-btn{width:23px;height:23px;cursor:pointer;border:0;border-radius:4px;background:transparent;color:#9dabbc;display:flex;align-items:center;justify-content:center;font-size:15px}
+.studio-icon-btn:hover{background:#3d485a;color:white}
+.studio-panel-body{flex:1;min-height:0;overflow:auto;scrollbar-color:#45566c transparent;scrollbar-width:thin;}
+.studio-panel .tab-content{display:block!important;min-height:0;overflow:visible;height:auto;padding:12px;}
+.studio-panel .tab-content .panel-section{margin-bottom:14px}
+.studio-tool-filter{padding:7px 9px;background:#1c222e;border-bottom:1px solid #333c4c;position:sticky;top:0;z-index:2;}
+.studio-tool-filter input{width:100%;font-size:12px;padding:7px 9px;border:1px solid #455064;border-radius:5px;background:#121820;color:#dce7f3;outline:none;user-select:text;}
+.studio-tool-filter input:focus{border-color:#3b99d4}
+.studio-panel .toolbar-left{width:100%;height:auto;flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;justify-items:stretch;gap:4px;padding:8px;overflow:visible;background:transparent;border:0;}
+.studio-panel .toolbar-left .tool-btn{width:100%;height:38px;padding:4px 6px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;background:#242c39;border:1px solid #2f3a4b;border-radius:5px;color:#b7c6d7;position:relative;}
+.studio-panel .toolbar-left .tool-btn:hover{background:#2d3848;border-color:#43546d;color:#fff;}
+.studio-panel .toolbar-left .tool-btn.active{background:#1d4c6a;border-color:#258fc7;color:#e0f4ff;box-shadow:inset 0 0 0 1px rgba(56,189,248,0.25);}
+.studio-panel .toolbar-left .tool-btn svg{width:16px;height:16px;flex:none}
+.studio-tool-label{font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;flex:1;text-align:left;}
+.studio-panel .toolbar-left .tool-btn .hotkey{position:static;font-size:8.5px;font-family:monospace;color:#7f94b0;background:rgba(15,23,42,0.45);padding:1px 3.5px;border-radius:3px;flex:none;line-height:1.2;}
+.studio-panel .toolbar-left .tool-btn.active .hotkey{color:#bae6fd;background:rgba(12,74,110,0.65);}
+.studio-panel .toolbar-left .tool-group-divider{height:1px;width:auto;grid-column:1/-1;margin:6px 0 3px;background:#394455;position:relative;}
+.studio-tool-group-label{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#7f91a7;grid-column:1/-1;padding:8px 2px 1px;}
+.studio-tool-help{color:#91a6bf;font-size:10px;line-height:1.4;padding:0 11px 10px;}
+.studio-panel.studio-floating{position:absolute!important;z-index:450;min-height:160px;min-width:220px;border:1px solid #4f6882;box-shadow:0 18px 46px rgba(0,0,0,.6);border-radius:7px;overflow:hidden;flex:none!important;}
+.studio-panel.studio-floating .studio-panel-title{background:#24425b}
+.studio-panel.studio-floating .studio-panel-body{background:var(--panel-bg);}
+.studio-float-layer{pointer-events:none;position:absolute;inset:0;z-index:380;overflow:visible}
+.studio-float-layer .studio-panel{pointer-events:auto}
+.studio-float-resize{position:absolute;bottom:0;right:0;width:17px;height:17px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 52%,#5d879f 54%,#5d879f 60%,transparent 62%,transparent 74%,#5d879f 76%,#5d879f 82%,transparent 84%);}
+.studio-bottom-dock{display:flex;flex-direction:row;flex:none;min-height:0;height:180px;overflow:hidden;}
+.studio-bottom-dock.studio-empty{display:none}
+.studio-bottom-dock .studio-panel{height:100%;min-width:170px;min-height:0}
+.studio-bottom-dock .studio-splitter{width:6px;height:auto;flex:0 0 6px;cursor:col-resize;border-left:1px solid #333c48;border-right:1px solid #111923;}
+.studio-bottom-dock .studio-panel .tab-content{display:block!important;}
+.studio-console-resizer{height:6px;flex:0 0 6px;background:#283444;border-top:1px solid #4b5a6f;cursor:row-resize;touch-action:none;}
+.studio-console-resizer:hover{background:#3688b5}
+.studio-console-collapsed .cmd-history,.studio-console-collapsed .cmd-line{display:none}
+.studio-console-collapsed .studio-console-resizer{height:4px;flex-basis:4px}
+.studio-drop-indicator{position:absolute;z-index:500;pointer-events:none;border:2px solid #58c8fa;border-radius:5px;background:rgba(46,153,221,.17);display:none;}
+.studio-float-menu{position:fixed;z-index:100000;min-width:150px;padding:5px;background:#202938;border:1px solid #516780;border-radius:7px;box-shadow:0 12px 24px rgba(0,0,0,.5);display:none}
+.studio-float-menu button{width:100%;display:block;color:#dce7f5;background:transparent;border:0;border-radius:4px;text-align:left;font-size:12px;padding:7px 10px;cursor:pointer}
+.studio-float-menu button:hover{background:#2e526d;color:#fff}
+.studio-float-menu .studio-menu-separator{border-top:1px solid #435064;margin:4px 0}
+.studio-zen .studio-side-dock,.studio-zen .studio-dock-gutter,.studio-zen .studio-float-layer,.studio-zen~.bottom-bar .studio-bottom-dock{display:none!important}
+.studio-zen~.bottom-bar .cmd-history{display:none!important}
+.studio-zen~.bottom-bar .cmd-line{display:flex!important}
+.studio-zen .view-controls{right:14px}
+.studio-empty-hint{color:#8da0b8;font-size:11px;padding:12px;}
+.studio-panel:not(.studio-floating) .studio-float-resize{display:none}
+.studio-workspace .canvas-container{min-width:140px;min-height:120px;flex:1 1 auto}
+.studio-workspace .view-controls{right:14px}
+.studio-workspace .hatch-bar{max-width:95%;flex-wrap:wrap}
+body.light-theme .studio-viewbar{background:#e9eff7;border-color:#bac8da}
+body.light-theme .studio-view-btn{color:#35506d}
+body.light-theme .studio-view-btn.active{color:#006590;background:#d1e9f7;border-color:#83b9d4}
+body.light-theme .studio-panel-title{background:#dce6f2;color:#283746;border-color:#b9c8db}
+body.light-theme .studio-panel .toolbar-left .tool-btn{background:#f3f7fa;color:#34465b;border-color:#c8d4e2}
+body.light-theme .studio-panel .toolbar-left .tool-btn.active{background:#caeafa;color:#035c8e}
+body.light-theme .studio-panel .toolbar-left .tool-btn .hotkey{background:rgba(15,23,42,0.08);color:#475569}
+body.light-theme .studio-side-dock,body.light-theme .studio-panel,body.light-theme .studio-tool-filter{background:#f6f9fc}
+body.light-theme .studio-tool-filter input{background:white;color:#162334}
+body.light-theme .studio-dock-gutter,body.light-theme .studio-splitter{background:#d2dfe9}
+@media(max-width:1000px){.studio-layout-tip{display:none}.studio-view-btn{padding:5px}.studio-viewbar-left{overflow:auto}.studio-viewbar-right{flex:none}}
+@media(max-width:650px){.studio-viewbar{overflow:auto}.studio-workspace-wordmark{display:none}.studio-view-btn span{display:none}.studio-panel .toolbar-left{grid-template-columns:1fr}.studio-viewbar-right{display:none}}
+@media print {.studio-viewbar,.studio-side-dock,.studio-dock-gutter,.studio-float-layer,.studio-bottom-dock,.studio-console-resizer{display:none!important}}
+
+/* --- V3 integration against the advanced drafting engine --- */
+.studio-side-dock > .studio-panel{flex-basis:0!important;min-height:90px}
+.studio-bottom-dock > .studio-panel{flex-basis:0!important;min-width:170px}
+.app-header{min-width:0;overflow:hidden}.brand{flex:0 0 auto}
+.app-header .header-center{flex:1 1 auto;min-width:120px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-bottom:3px}
+.app-header .header-actions{flex:0 1 auto;min-width:180px;max-width:53%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-bottom:3px}
+.app-header .header-center>* , .app-header .header-actions>*{flex-shrink:0}
+@media(max-width:900px){.app-header .header-actions{max-width:53%;min-width:145px}.brand .brand-badge{display:none}}
+#resizerRightSidebar,#resizerBottomBar{display:none!important}
+#sidebarRight{display:none!important}
+#mainToolbar .toolbar-header{display:none!important}
+.studio-panel #mainToolbar{display:grid!important;width:100%!important;height:auto!important;max-width:none!important;overflow:visible!important}
+.studio-panel .tab-content{display:block!important;max-height:none!important;height:auto!important;min-height:0;overflow:visible!important}
+.studio-panel .panel-section .prop-grid{grid-template-columns:minmax(84px,40%) minmax(0,1fr)}
+.studio-panel .panel-section .prop-input{min-width:0}
+.studio-side-dock{min-height:0}.studio-viewbar-left{scrollbar-width:none}.studio-viewbar-left::-webkit-scrollbar{display:none}
+.studio-dock-gutter:focus-visible,.studio-icon-btn:focus-visible,.studio-view-btn:focus-visible{outline:2px solid #39bde7;outline-offset:-2px}
+.studio-panel .toolbar-left .tool-btn:focus-visible{outline:2px solid #54bef4}
+.studio-panel .toolbar-left .tool-btn{min-height:38px}
+.studio-viewbar{isolation:isolate}.studio-viewbar-right{flex-shrink:0}
+.studio-preset{background:#192a3a;border-color:#334e69;color:#a9d5f6}
+.studio-panel-menu-popup{position:absolute;top:38px;right:12px;padding:7px;background:#202936;border:1px solid #55708d;border-radius:8px;z-index:900;min-width:210px;box-shadow:0 16px 42px #0009}
+.studio-panel-menu-popup[hidden]{display:none!important}
+.studio-panel-menu-popup button{display:block;width:100%;padding:7px 9px;text-align:left;border:0;border-radius:5px;background:transparent;color:#d9e5f3;font:500 11px var(--font-family);cursor:pointer}
+.studio-panel-menu-popup button:hover{background:#31526a}
+.studio-panel-menu-popup .studio-menu-heading{font:700 10px var(--font-family);color:#79b0d8;letter-spacing:.06em;padding:9px 8px 4px;text-transform:uppercase}
+.studio-panel-menu-popup hr{border:none;border-top:1px solid #41536b;margin:5px 0}
+.studio-command-palette[hidden]{display:none!important}
+.studio-command-palette{position:fixed;inset:0;z-index:20000;display:flex;align-items:flex-start;justify-content:center;padding:clamp(80px,13vh,170px) 16px 20px}
+.studio-palette-shade{position:absolute;inset:0;background:#070b12ae;backdrop-filter:blur(3px)}
+.studio-palette-card{position:relative;width:min(550px,100%);max-height:72vh;display:flex;flex-direction:column;background:#202733;border:1px solid #546b84;border-radius:10px;box-shadow:0 25px 70px #000c;overflow:hidden}
+#studioPaletteSearch{width:100%;padding:17px 18px;background:#151d29;border:0;border-bottom:1px solid #3c4a60;color:#ecf5ff;outline:0;font-size:15px;user-select:text}
+.studio-palette-results{padding:6px;overflow:auto}
+.studio-palette-item{width:100%;display:flex;justify-content:space-between;align-items:center;padding:11px 12px;background:transparent;border:none;border-radius:6px;color:#dce6f4;text-align:left;cursor:pointer}
+.studio-palette-item.highlighted,.studio-palette-item:hover{background:#224c69}
+.studio-palette-item small{color:#70acd0;font:11px monospace}
+.studio-palette-footer{padding:8px 12px;background:#18222e;color:#93a4b6;font-size:10px}
+body.light-theme .studio-panel-menu-popup,body.light-theme .studio-palette-card{background:#f0f5fa;color:#1c324a}
+body.light-theme .studio-panel-menu-popup button,body.light-theme .studio-palette-item{color:#243f56}
+body.light-theme #studioPaletteSearch{background:#fff;color:#1d2835}
+@media(max-width:850px){.studio-viewbar-right{display:none}.studio-viewbar-left{overflow:auto}.studio-panel-menu-popup{right:4px}}
+/* Give document actions a full-width second row beneath drawing setup. */
+.app-header{display:grid;grid-template-columns:auto minmax(0,1fr);height:auto;min-height:44px;min-width:0;overflow:hidden;row-gap:0}.brand{flex:0 0 auto}
+.app-header .header-center{min-width:0;min-height:38px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-bottom:3px}
+.app-header .header-actions{grid-column:1 / -1;display:flex;flex-wrap:wrap;justify-content:flex-start;width:100%;min-width:0;max-width:none;margin-left:0;padding:6px 0;overflow:visible;border-top:1px solid var(--panel-border);gap:5px}
+.app-header .header-center>* , .app-header .header-actions>*{flex-shrink:0}
+@media(max-width:900px){.brand .brand-badge{display:none}}
+
+/* Tool sections collapse independently; retain button handlers when regrouping. */
+.studio-tool-group{grid-column:1/-1;min-width:0;border-top:1px solid var(--panel-border)}
+.studio-tool-group:first-child{border-top:0}
+.studio-tool-group[hidden]{display:none!important}
+.studio-tool-group > summary.studio-tool-group-label{display:list-item;list-style-position:inside;padding:9px 2px;cursor:pointer;min-height:30px}
+.studio-tool-group > summary:hover{color:var(--text-main)}
+.studio-tool-group > summary:focus-visible{outline:2px solid #39bde7;outline-offset:-2px;border-radius:3px}
+.studio-tool-group-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;min-width:0;padding-bottom:7px;scrollbar-width:thin;scrollbar-color:#45566c transparent}
+@media(max-width:1000px),(max-height:750px){
+ .studio-tool-group-body{max-height:min(240px,30vh);overflow-y:auto;overscroll-behavior-y:contain;padding-right:3px}
+}
+@media(max-width:650px){.studio-tool-group-body{grid-template-columns:1fr}}
+
+
+#draftingActions{display:flex;flex:0 0 auto;gap:4px;padding:3px 8px;overflow-x:auto;border-bottom:1px solid var(--panel-border)}
+#draftingActions button{white-space:nowrap}
+#drawingTabs{display:flex;gap:4px;min-height:30px;flex:0 0 30px;overflow-x:auto;align-items:center;background:var(--bg-panel);border-bottom:1px solid var(--panel-border);padding:2px 8px}
+#drawingTabs button{white-space:nowrap;background:transparent;color:var(--text-main);border:1px solid var(--panel-border);border-radius:4px;padding:3px 8px;cursor:pointer;font-size:11px}
+#drawingTabs [aria-selected="true"]{background:#1769c2;color:white}
+.drawing-tab{display:flex;flex-shrink:0}
+.view-controls{max-height:calc(100% - 30px);overflow:auto}
+#cadCanvas{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='25' height='25' viewBox='0 0 25 25'%3E%3Cpath d='M12 0v8m0 9v8M0 12h8m9 0h8M8.5 8.5h8v8h-8z' fill='none' stroke='%23111827' stroke-width='3'/%3E%3Cpath d='M12 0v8m0 9v8M0 12h8m9 0h8M8.5 8.5h8v8h-8z' fill='none' stroke='%23e2e8f0' stroke-width='1'/%3E%3C/svg%3E") 12 12,crosshair}
+.panning #cadCanvas{cursor:grabbing!important}
+
+.dim-style-modes,.dim-style-steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.dim-style-modes [aria-selected="true"]{background:#1769c2;color:white}
+#dimStyleSimple p,.dim-style-note{font-size:12px;line-height:1.5;color:var(--text-muted)}
+#dimStyleSizeReadout{color:#38bdf8!important;font-family:monospace}
+#dimStyleDetailed[hidden],#dimStyleSimple[hidden]{display:none!important}
+</style>
+</head>
+
+
+<body>
+  <!-- App Header Ribbon -->
+  <header class="app-header">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+        <polyline points="2 17 12 22 22 17"></polyline>
+        <polyline points="2 12 12 17 22 12"></polyline>
+      </svg>
+      <span class="brand-title">Antigravity 2D CAD</span>
+      <span class="brand-badge">V2</span>
+    </div>
+
+    <div class="header-center">
+      <button class="btn btn-sm" id="btnNewDoc" data-tip-title="New Drawing" data-tip-desc="Clears canvas and starts a new drafting sheet.">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+        New
+      </button>
+
+      <select class="select-input" id="sampleDrawings" data-tip-title="Sample Blueprints" data-tip-desc="Load pre-built engineering drawings: Mechanical Flange, Floor Plan, or Cam Profile.">
+        <option value="" disabled selected>Load Sample Drawing...</option>
+        <option value="bracket">Mechanical Flange Bracket (Radial/Dia Dims & Centerlines)</option>
+        <option value="floorplan">Architectural Floor Plan (Blocks, Doors, Partitions)</option>
+        <option value="cam">Eccentric Cam Profile (Fillets, Pitch Holes, Hatches)</option>
+        <option value="steel">Structural Steel Frame (AISC W-Beam & Dual Dims)</option>
+      </select>
+
+      <div style="width: 1px; height: 18px; background: var(--panel-border); margin: 0 4px;"></div>
+
+      <!-- Active Linetype & Scale (LTSCALE) -->
+      <div style="display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted);" data-tip-title="Active Linetype & Scale" data-tip-desc="Set current drafting linetype and scale factor (LTSCALE) for new entities. Choose ByLayer to inherit layer settings.">
+        <span>Linetype:</span>
+        <select class="select-input" id="activeLinetypeSelect" style="padding: 3px 6px; font-size: 11px;">
+          <option value="ByLayer" selected>ByLayer (Inherit)</option>
+          <option value="continuous">Continuous —————</option>
+          <option value="dashed">Dashed (Hidden) - - - -</option>
+          <option value="center">Center (Dash-Dot) — · — · —</option>
+          <option value="phantom">Phantom — ·· — ·· —</option>
+          <option value="dotted">Dotted · · · · · ·</option>
+          <option value="dashdot">Dash-Dot — · — ·</option>
+        </select>
+        <span style="margin-left: 3px;">Scale:</span>
+        <input type="number" id="activeLtScaleInput" class="select-input" value="1.0" step="0.1" min="0.01" style="width: 48px; padding: 2px 4px; font-size: 11px;" title="Active Linetype Scale (LTSCALE)" />
+      </div>
+
+      <div style="width: 1px; height: 18px; background: var(--panel-border); margin: 0 4px;"></div>
+
+      <!-- Steel Profiles & Useful Engineering Library -->
+      <button class="btn btn-sm btn-primary" id="btnHeaderSteel" data-tip-title="Steel Profiles & Library (STL)" data-tip-desc="Insert AISC / CISC Steel Sections (W-Shapes, HSS, Pipes, Channels, Angles, WT) or Useful Details as Blocks or Regular Geometry.">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="9" x2="9" y2="15"></line><line x1="15" y1="9" x2="15" y2="15"></line></svg>
+        Steel & Details
+      </button>
+
+      <!-- Drawing Units & Dimension Settings -->
+      <button class="btn btn-sm" id="btnHeaderUnits" data-tip-title="Units & Dimensions (UNITS)" data-tip-desc="Configure drawing units (mm, m, in, ft, unitless) and dimension line display format.">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.3 15.3l-5-5-1.4 1.4 1.3 1.3-4.3 4.3-1.3-1.3-1.4 1.4 5 5c.4.4 1 .4 1.4 0l5.7-5.7c.4-.4.4-1 0-1.4z"></path><path d="M14.7 6.3L9 12l1.4 1.4 5.7-5.7-1.4-1.4z"></path></svg>
+        Units
+      </button>
+
+      <!-- Dimension & Multileader Style (DIMSTYLE) -->
+      <button class="btn btn-sm" id="btnHeaderDimStyle" data-tip-title="Dimension & Leader Style (DIMSTYLE / DDIM)" data-tip-desc="Configure global arrowheads, text size, landing length, units, and style standards for all dimensions and leaders.">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"></line><polyline points="8 4 4 7 8 10"></polyline><polyline points="16 4 20 7 16 10"></polyline><line x1="4" y1="7" x2="4" y2="19" stroke-dasharray="2 2"></line><line x1="20" y1="7" x2="20" y2="19" stroke-dasharray="2 2"></line></svg>
+        Dim Style
+      </button>
+
+      <button class="btn btn-sm" id="btnHeaderInsertBlock" data-tip-title="Insert Block (I)" data-tip-desc="Insert a block from library (Doors, Windows, Hex Bolts, Flanges, Title Block).">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+        Insert Block
+      </button>
+
+      <button class="btn btn-sm" id="btnHeaderHatch" data-tip-title="Hatch (H)" data-tip-desc="Fill closed boundary with cross-hatch pattern (ANSI31, ANSI32, SOLID, BRICK).">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="9" y2="3"></line><line x1="3" y1="15" x2="15" y2="3"></line><line x1="3" y1="21" x2="21" y2="3"></line><line x1="9" y1="21" x2="21" y2="9"></line><line x1="15" y1="21" x2="21" y2="15"></line></svg>
+        Hatch
+      </button>
+    </div>
+
+    <div class="header-actions">
+      <a class="btn btn-sm" href="/" style="text-decoration:none" title="Open the original CAD editor">Original editor</a>
+      <button class="btn btn-sm" id="btnUndo" data-tip-title="Undo (Ctrl+Z)" data-tip-desc="Revert last drafting action.">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13"></path></svg>
+        Undo
+      </button>
+      <button class="btn btn-sm" id="btnRedo" data-tip-title="Redo (Ctrl+Y)" data-tip-desc="Redo previously undone action.">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"></path><path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7"></path></svg>
+        Redo
+      </button>
+
+      <div style="width: 1px; height: 18px; background: var(--panel-border); margin: 0 4px;"></div>
+
+      <button class="btn btn-sm" id="btnHeaderImport" data-tip-title="Import Drawing (IMPORT)" data-tip-desc="Import standard CAD files: DXF (AutoCAD R12-2024), DWG, SVG vector, JSON project, or CSV XYZ coordinates.">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 5 17 10"></polyline><line x1="12" y1="5" x2="12" y2="15"></line></svg>
+        Import
+      </button>
+      <button class="btn btn-sm" id="btnExportDXF" data-tip-title="Export DXF / DWG-Compat" data-tip-desc="Export industry standard AutoCAD ASCII DXF (R12/2000) for AutoCAD, Civil 3D, Fusion 360, and LibreCAD.">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        DXF
+      </button>
+      <button class="btn btn-sm" id="btnExportSVG" data-tip-title="Export SVG" data-tip-desc="Export Scalable Vector Graphics drawing with preserved layers and linetypes.">SVG</button>
+      <button class="btn btn-sm" id="btnExportPNG" data-tip-title="Export PNG" data-tip-desc="Print-ready high-resolution raster screenshot on ink-friendly white paper.">PNG</button>
+      <button class="btn btn-sm" id="btnPrint" data-tip-title="Print (Ctrl+P)" data-tip-desc="Plot/print viewport to white paper PDF.">Print</button>
+      <button class="btn btn-sm" id="btnSaveJSON" data-tip-title="Save CAD Project" data-tip-desc="Save native CAD JSON project file.">Save</button>
+      <input type="file" id="fileInput" accept=".json,.cad,.dxf,.dwg,.svg,.csv,.txt" style="display: none;">
+
+      <div style="width: 1px; height: 18px; background: var(--panel-border); margin: 0 4px;"></div>
+
+      <button class="btn btn-sm" id="btnHeaderTogglePanels" data-tip-title="Manage Workspace Panels" data-tip-desc="Show or hide dockable panels, float panels, choose a layout preset, or reset the workspace.">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+        Panels
+      </button>
+
+      <button class="btn btn-sm" id="btnToggleTheme" data-tip-title="Toggle Theme" data-tip-desc="Switch between Dark CAD workspace and Clean Light Drafting Paper mode.">
+        <span id="themeIcon">☀️</span>
+        <span id="themeLabel">Light</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="studio-viewbar" aria-label="Workspace and panel controls">
+    <div class="studio-viewbar-left">
+      <span class="studio-workspace-wordmark">WORKSPACE</span>
+      <button type="button" class="studio-view-btn studio-toggle active" data-studio-panel="tools" aria-pressed="true">☷ <span>Tool Sets</span></button>
+      <button type="button" class="studio-view-btn studio-toggle active" data-studio-panel="layers" aria-pressed="true">▱ <span>Layers</span></button>
+      <button type="button" class="studio-view-btn studio-toggle active" data-studio-panel="properties" aria-pressed="true">▤ <span>Properties</span></button>
+      <button type="button" class="studio-view-btn studio-toggle" data-studio-panel="drafting" aria-pressed="false">⊞ <span>Drafting</span></button>
+      <button type="button" class="studio-view-btn studio-toggle active" data-studio-panel="console" aria-pressed="true">›_ <span>Console</span></button>
+      <span class="studio-divider"></span>
+      <button type="button" class="studio-view-btn" id="studioZenBtn" title="Hide panels and maximize canvas (Ctrl+0)">⛶ Focus</button>
+      <button type="button" class="studio-view-btn studio-preset" id="studioDraftPreset" title="Drafting preset: tools and inspection panels">Draft</button>
+      <button type="button" class="studio-view-btn studio-preset" id="studioInspectPreset" title="Inspection preset: Properties and Drafting panels">Inspect</button>
+      <button type="button" class="studio-view-btn" id="studioQuickSave" title="Save CAD drawing as JSON (Ctrl+S)">Save</button>
+      <button type="button" class="studio-view-btn" id="studioQuickOpen" title="Import drawing file (Ctrl+O)">Open</button>
+      <button type="button" class="studio-view-btn" id="studioPaletteButton" title="Find a command or action (Ctrl+K)">⌕ Commands</button>
+      <button type="button" class="studio-view-btn" id="studioResetBtn" title="Restore default panel arrangement">↺ Reset layout</button>
+    </div>
+    <div class="studio-viewbar-right"><span class="studio-layout-tip">Drag a panel title to dock or float · Drag edges to resize</span><button type="button" id="studioLayoutHelp" class="studio-view-btn" title="Panel shortcuts and help">?</button></div>
+    <div class="studio-panel-menu-popup" id="studioPanelMenu" hidden>
+      <div class="studio-menu-heading">Panels</div>
+      <button type="button" data-studio-panel="tools">Show / hide Tools</button>
+      <button type="button" data-studio-panel="layers">Show / hide Layers</button>
+      <button type="button" data-studio-panel="properties">Show / hide Properties</button>
+      <button type="button" data-studio-panel="drafting">Show / hide Drafting</button>
+      <button type="button" data-studio-panel="console">Show / hide Console</button>
+      <hr><div class="studio-menu-heading">Layouts</div>
+      <button type="button" data-layout-action="preset:draft">Drafting layout</button>
+      <button type="button" data-layout-action="preset:inspect">Inspection layout</button>
+      <button type="button" data-layout-action="preset:technical">Technical layout</button>
+      <button type="button" data-layout-action="focus">Focus canvas</button>
+      <button type="button" data-layout-action="reset">Reset default layout</button>
+    </div>
+  </nav>
+
+  <!-- Main CAD Workspace -->
+  <div class="workspace studio-workspace" id="studioWorkspace">
+    
+    <!-- Left Toolbar -->
+    <div class="toolbar-left" id="mainToolbar">
+      <div class="toolbar-header">
+        <button class="panel-collapse-btn-toolbar" id="btnToggleLeftToolbar" title="Hide Toolbar (Collapse)">
+          ◀
+        </button>
+      </div>
+      <!-- Select Pointer -->
+      <button class="tool-btn active" data-tool="select" id="tool_select">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7 18 3-7 7-3L3 3z"></path></svg>
+        <span class="hotkey">V</span>
+      </button>
+
+      <div class="tool-group-divider"></div>
+
+      <!-- Line -->
+      <button class="tool-btn" data-tool="line" id="tool_line">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="20" x2="20" y2="4"></line><circle cx="4" cy="20" r="2"></circle><circle cx="20" cy="4" r="2"></circle></svg>
+        <span class="hotkey">L</span>
+      </button>
+
+      <!-- Polyline -->
+      <button class="tool-btn" data-tool="polyline" id="tool_polyline">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 17 9 7 15 15 21 5"></polyline></svg>
+        <span class="hotkey">PL</span>
+      </button>
+
+      <!-- Rectangle -->
+      <button class="tool-btn" data-tool="rectangle" id="tool_rectangle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"></rect></svg>
+        <span class="hotkey">REC</span>
+      </button>
+
+      <!-- Circle -->
+      <button class="tool-btn" data-tool="circle" id="tool_circle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="1.5" fill="currentColor"></circle></svg>
+        <span class="hotkey">C</span>
+      </button>
+
+      <!-- 3-Point Arc -->
+      <button class="tool-btn" data-tool="arc" id="tool_arc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18 A 10 10 0 0 1 20 18"></path><circle cx="4" cy="18" r="1.5"></circle><circle cx="12" cy="8" r="1.5"></circle><circle cx="20" cy="18" r="1.5"></circle></svg>
+        <span class="hotkey">A</span>
+      </button>
+
+      <!-- Ellipse -->
+      <button class="tool-btn" data-tool="ellipse" id="tool_ellipse">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <ellipse cx="12" cy="12" rx="9" ry="5"></ellipse>
+          <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+        </svg>
+        <span class="hotkey">EL</span>
+      </button>
+
+      <!-- Spline -->
+      <button class="tool-btn" data-tool="spline" id="tool_spline">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 17 C 8 5, 16 23, 21 7"></path>
+          <circle cx="3" cy="17" r="1.5" fill="currentColor"></circle>
+          <circle cx="21" cy="7" r="1.5" fill="currentColor"></circle>
+        </svg>
+        <span class="hotkey">SPL</span>
+      </button>
+
+      <!-- Polygon -->
+      <button class="tool-btn" data-tool="polygon" id="tool_polygon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 3 21 9.5 17.5 20 6.5 20 3 9.5"></polygon>
+        </svg>
+        <span class="hotkey">POL</span>
+      </button>
+
+      <!-- XLine (Construction Line) -->
+      <button class="tool-btn" data-tool="xline" id="tool_xline">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="2" y1="22" x2="22" y2="2"></line>
+          <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+        </svg>
+        <span class="hotkey">XL</span>
+      </button>
+
+      <!-- Ray -->
+      <button class="tool-btn" data-tool="ray" id="tool_ray">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="6" cy="18" r="2" fill="currentColor"></circle>
+          <line x1="6" y1="18" x2="22" y2="6"></line>
+          <polyline points="18 5 22 6 21 10"></polyline>
+        </svg>
+        <span class="hotkey">RAY</span>
+      </button>
+
+      <!-- Point -->
+      <button class="tool-btn" data-tool="point" id="tool_point">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3" fill="currentColor"></circle>
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span class="hotkey">PO</span>
+      </button>
+
+      <!-- Hatch Tool -->
+      <button class="tool-btn" data-tool="hatch" id="tool_hatch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+          <line x1="3" y1="9" x2="9" y2="3"></line>
+          <line x1="3" y1="15" x2="15" y2="3"></line>
+          <line x1="3" y1="21" x2="21" y2="3"></line>
+          <line x1="9" y1="21" x2="21" y2="9"></line>
+          <line x1="15" y1="21" x2="21" y2="15"></line>
+        </svg>
+        <span class="hotkey">H</span>
+      </button>
+
+      <div class="tool-group-divider"></div>
+
+      <!-- Offset -->
+      <button class="tool-btn" data-tool="offset" id="tool_offset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 19 L19 19"></path>
+          <path d="M5 13 L19 13" stroke-dasharray="2 2"></path>
+          <path d="M12 19 L12 13" stroke-width="1.5"></path>
+        </svg>
+        <span class="hotkey">O</span>
+      </button>
+
+      <!-- Move -->
+      <button class="tool-btn" data-tool="move" id="tool_move">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>
+        <span class="hotkey">M</span>
+      </button>
+
+      <!-- Copy -->
+      <button class="tool-btn" data-tool="copy" id="tool_copy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        <span class="hotkey">CO</span>
+      </button>
+
+      <!-- Rotate -->
+      <button class="tool-btn" data-tool="rotate" id="tool_rotate">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
+        <span class="hotkey">RO</span>
+      </button>
+
+      <!-- Mirror -->
+      <button class="tool-btn" data-tool="mirror" id="tool_mirror">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"></path><path d="M4 18l5-12 3 4"></path><path d="M20 18l-5-12-3 4"></path></svg>
+        <span class="hotkey">MI</span>
+      </button>
+
+      <!-- Scale -->
+      <button class="tool-btn" data-tool="scale" id="tool_scale">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8"></rect><rect x="9" y="9" width="12" height="12"></rect></svg>
+        <span class="hotkey">SC</span>
+      </button>
+
+      <!-- Stretch -->
+      <button class="tool-btn" data-tool="stretch" id="tool_stretch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="5" width="11" height="14" stroke-dasharray="2 2"></rect>
+          <circle cx="9" cy="8" r="1.5" fill="currentColor"></circle>
+          <circle cx="9" cy="16" r="1.5" fill="currentColor"></circle>
+          <line x1="12" y1="12" x2="22" y2="12"></line>
+          <polyline points="18 8 22 12 18 16"></polyline>
+        </svg>
+        <span class="hotkey">S</span>
+      </button>
+
+      <!-- Trim -->
+      <button class="tool-btn" data-tool="trim" id="tool_trim">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="11" y1="3" x2="11" y2="21"></line>
+          <line x1="3" y1="14" x2="11" y2="14"></line>
+          <line x1="11" y1="14" x2="21" y2="14" stroke-dasharray="2 2" opacity="0.65"></line>
+          <line x1="15" y1="11" x2="19" y2="17"></line>
+          <line x1="19" y1="11" x2="15" y2="17"></line>
+        </svg>
+        <span class="hotkey">TR</span>
+      </button>
+
+      <!-- Extend -->
+      <button class="tool-btn" data-tool="extend" id="tool_extend">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="19" y1="3" x2="19" y2="21"></line>
+          <line x1="3" y1="12" x2="11" y2="12"></line>
+          <line x1="11" y1="12" x2="18" y2="12" stroke-dasharray="2 2"></line>
+          <polyline points="14 8 18 12 14 16"></polyline>
+        </svg>
+        <span class="hotkey">EX</span>
+      </button>
+
+      <!-- Fillet -->
+      <button class="tool-btn" data-tool="fillet" id="tool_fillet">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 4h8" stroke-dasharray="2 2" opacity="0.55"></path>
+          <path d="M4 4v8" stroke-dasharray="2 2" opacity="0.55"></path>
+          <path d="M4 20v-7a9 9 0 0 1 9-9h7"></path>
+          <circle cx="13" cy="13" r="1.5" fill="currentColor"></circle>
+        </svg>
+        <span class="hotkey">F</span>
+      </button>
+
+      <!-- Chamfer -->
+      <button class="tool-btn" data-tool="chamfer" id="tool_chamfer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 11V4h7" stroke-dasharray="2 2" opacity="0.55"></path>
+          <polyline points="4 20 4 12 12 4 20 4"></polyline>
+        </svg>
+        <span class="hotkey">CHA</span>
+      </button>
+
+      <!-- Array -->
+      <button class="tool-btn" data-tool="array" id="tool_array">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1" stroke-dasharray="2 2"></rect>
+        </svg>
+        <span class="hotkey">AR</span>
+      </button>
+
+      <!-- Break -->
+      <button class="tool-btn" data-tool="break" id="tool_break">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="2" y1="12" x2="8" y2="12"></line>
+          <line x1="16" y1="12" x2="22" y2="12"></line>
+          <circle cx="8" cy="12" r="2"></circle>
+          <circle cx="16" cy="12" r="2"></circle>
+          <line x1="10" y1="7" x2="14" y2="17" stroke-dasharray="2 2" opacity="0.65"></line>
+        </svg>
+        <span class="hotkey">BR</span>
+      </button>
+
+      <!-- Join -->
+      <button class="tool-btn" data-tool="join" id="tool_join">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="2" y1="12" x2="10" y2="12"></line>
+          <line x1="14" y1="12" x2="22" y2="12"></line>
+          <polyline points="7 8 11 12 7 16"></polyline>
+          <polyline points="17 8 13 12 17 16"></polyline>
+        </svg>
+        <span class="hotkey">J</span>
+      </button>
+
+      <!-- Lengthen -->
+      <button class="tool-btn" data-tool="lengthen" id="tool_lengthen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="15" x2="13" y2="15"></line>
+          <line x1="13" y1="15" x2="21" y2="15" stroke-dasharray="2 2"></line>
+          <polyline points="17 11 21 15 17 19"></polyline>
+          <line x1="3" y1="8" x2="3" y2="12"></line>
+          <line x1="13" y1="8" x2="13" y2="12"></line>
+        </svg>
+        <span class="hotkey">LEN</span>
+      </button>
+
+      <!-- Match Properties -->
+      <button class="tool-btn" data-tool="matchprop" id="tool_matchprop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 3l3 3-9 9H9v-3l9-9z"></path>
+          <path d="M4 20h16"></path>
+          <path d="M4 16h6" stroke-dasharray="2 2"></path>
+        </svg>
+        <span class="hotkey">MA</span>
+      </button>
+
+      <!-- Align -->
+      <button class="tool-btn" data-tool="align" id="tool_align">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="20" x2="21" y2="20"></line>
+          <polygon points="5 12 13 7 16 12 8 17"></polygon>
+          <polyline points="17 13 17 18 13 18"></polyline>
+        </svg>
+        <span class="hotkey">AL</span>
+      </button>
+
+      <!-- Explode Tool -->
+      <button class="tool-btn" data-tool="explode" id="tool_explode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="2"></circle>
+          <line x1="12" y1="2" x2="12" y2="7"></line>
+          <line x1="12" y1="17" x2="12" y2="22"></line>
+          <line x1="2" y1="12" x2="7" y2="12"></line>
+          <line x1="17" y1="12" x2="22" y2="12"></line>
+          <line x1="4.93" y1="4.93" x2="8.46" y2="8.46"></line>
+          <line x1="15.54" y1="15.54" x2="19.07" y2="19.07"></line>
+          <line x1="4.93" y1="19.07" x2="8.46" y2="15.54"></line>
+          <line x1="15.54" y1="8.46" x2="19.07" y2="4.93"></line>
+        </svg>
+        <span class="hotkey">X</span>
+      </button>
+
+      <!-- Delete -->
+      <button class="tool-btn" data-tool="delete" id="tool_delete">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+        <span class="hotkey">E</span>
+      </button>
+
+
+      <div class="tool-group-divider"></div>
+
+      <!-- Make Block -->
+      <button class="tool-btn" data-tool="block" id="tool_block">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+          <rect x="7" y="7" width="10" height="10" stroke-dasharray="2 2"></rect>
+        </svg>
+        <span class="hotkey">B</span>
+      </button>
+
+      <!-- Insert Block -->
+      <button class="tool-btn" data-tool="insert" id="tool_insert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+          <line x1="12" y1="22.08" x2="12" y2="12"></line>
+        </svg>
+        <span class="hotkey">I</span>
+      </button>
+
+      <!-- Steel Profiles & Engineering Library -->
+      <button class="tool-btn" data-tool="steel" id="tool_steel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 4h16v4H14v8h6v4H4v-4h6V8H4z"></path>
+        </svg>
+        <span class="hotkey">STL</span>
+      </button>
+
+      <div class="tool-group-divider"></div>
+
+      <!-- Linear Ortho Dimension (DLI) -->
+      <button class="tool-btn" data-tool="dimlin" id="tool_dimlin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <polyline points="8 4 4 7 8 10"></polyline>
+          <polyline points="16 4 20 7 16 10"></polyline>
+          <line x1="4" y1="7" x2="4" y2="19" stroke-dasharray="2 2"></line>
+          <line x1="20" y1="7" x2="20" y2="19" stroke-dasharray="2 2"></line>
+        </svg>
+        <span class="hotkey">DLI</span>
+      </button>
+
+      <!-- Aligned Linear Dimension (DAL) -->
+      <button class="tool-btn" data-tool="dimension" id="tool_dimension">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="4" y1="6" x2="20" y2="10"></line>
+          <polyline points="7 4 4 6 8 8"></polyline>
+          <polyline points="16 8 20 10 17 12"></polyline>
+          <line x1="4" y1="6" x2="2" y2="18" stroke-dasharray="2 2"></line>
+          <line x1="20" y1="10" x2="18" y2="22" stroke-dasharray="2 2"></line>
+        </svg>
+        <span class="hotkey">DAL</span>
+      </button>
+
+      <!-- Radial Dimension -->
+      <button class="tool-btn" data-tool="dimrad" id="tool_dimrad">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="8" stroke-dasharray="2 2"></circle>
+          <line x1="12" y1="12" x2="18" y2="6"></line>
+          <polyline points="15 6 18 6 18 9"></polyline>
+          <text x="7" y="14" font-size="7" font-weight="bold" font-family="monospace" fill="currentColor">R</text>
+        </svg>
+        <span class="hotkey">DRA</span>
+      </button>
+
+      <!-- Diameter Dimension -->
+      <button class="tool-btn" data-tool="dimdia" id="tool_dimdia">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="8"></circle>
+          <line x1="6" y1="18" x2="18" y2="6"></line>
+          <polyline points="6 14 6 18 10 18"></polyline>
+          <polyline points="18 10 18 6 14 6"></polyline>
+        </svg>
+        <span class="hotkey">DDI</span>
+      </button>
+
+      <!-- Angular Dimension -->
+      <button class="tool-btn" data-tool="dimangular" id="tool_dimangular">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="4" y1="20" x2="20" y2="20"></line>
+          <line x1="4" y1="20" x2="16" y2="6"></line>
+          <path d="M11 20 A 8 8 0 0 0 13 14" stroke-dasharray="2 2"></path>
+          <text x="14" y="16" font-size="7" font-weight="bold" font-family="monospace" fill="currentColor">∠</text>
+        </svg>
+        <span class="hotkey">DAN</span>
+      </button>
+
+      <!-- Ordinate Dimension -->
+      <button class="tool-btn" data-tool="dimordinate" id="tool_dimordinate">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="6" cy="18" r="2" fill="currentColor"></circle>
+          <polyline points="6 18 10 12 18 12"></polyline>
+          <text x="13" y="10" font-size="6" font-weight="bold" font-family="monospace" fill="currentColor">X,Y</text>
+        </svg>
+        <span class="hotkey">DOR</span>
+      </button>
+
+      <!-- Arc Length Dimension -->
+      <button class="tool-btn" data-tool="dimarc" id="tool_dimarc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 18 A 10 10 0 0 1 20 18"></path>
+          <path d="M5 14 A 8 8 0 0 1 19 14" stroke-dasharray="2 2"></path>
+          <text x="10" y="11" font-size="7" font-weight="bold" font-family="monospace" fill="currentColor">⌒</text>
+        </svg>
+        <span class="hotkey">DAR</span>
+      </button>
+
+      <!-- Annotation Leader (LEADER / MLEADER / LD) -->
+      <button class="tool-btn" data-tool="leader" id="tool_leader">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="4" y1="20" x2="14" y2="10"></line>
+          <polyline points="4 15 4 20 9 20" fill="currentColor"></polyline>
+          <line x1="14" y1="10" x2="21" y2="10"></line>
+          <text x="17" y="8" font-size="7" font-weight="bold" font-family="monospace" fill="currentColor">A</text>
+        </svg>
+        <span class="hotkey">LD</span>
+      </button>
+
+      <!-- Text Annotation -->
+      <button class="tool-btn" data-tool="text" id="tool_text">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
+        <span class="hotkey">T</span>
+      </button>
+
+      <div class="tool-group-divider"></div>
+
+      <!-- Distance Inquiry -->
+      <button class="tool-btn" data-tool="dist" id="tool_dist">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="4" y1="20" x2="20" y2="4"></line>
+          <line x1="2" y1="18" x2="6" y2="22"></line>
+          <line x1="18" y1="2" x2="22" y2="6"></line>
+          <text x="9" y="15" font-size="7" font-weight="bold" font-family="monospace" fill="currentColor">d</text>
+        </svg>
+        <span class="hotkey">DI</span>
+      </button>
+
+      <!-- Area Inquiry -->
+      <button class="tool-btn" data-tool="area" id="tool_area">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="4 20 7 7 19 4 20 18" stroke-dasharray="2 2"></polygon>
+          <text x="9" y="15" font-size="7" font-weight="bold" font-family="monospace" fill="currentColor">A</text>
+        </svg>
+        <span class="hotkey">AA</span>
+      </button>
+
+      <!-- ID Point -->
+      <button class="tool-btn" data-tool="id" id="tool_id">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="2" fill="currentColor"></circle>
+          <circle cx="12" cy="12" r="6" stroke-dasharray="2 2"></circle>
+          <line x1="12" y1="3" x2="12" y2="21"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+        </svg>
+        <span class="hotkey">ID</span>
+      </button>
+    </div>
+
+    <!-- Canvas Container -->
+    <div class="canvas-container" id="canvasContainer">
+      <!-- Floating Toolbar Expand Button (Shown when Toolbar is collapsed) -->
+      <button class="toolbar-floating-expand" id="btnFloatingExpandToolbar" title="Show Toolbar (Expand)" style="display: none;">
+        ▶
+      </button>
+      <canvas id="cadCanvas"></canvas>
+      <div class="coord-tooltip" id="coordTooltip">X: 0.00, Y: 0.00</div>
+
+      <!-- AutoCAD Dynamic Input HUD (Follows cursor when typing anywhere) -->
+      <div class="dynamic-input-hud" id="dynamicInputHud">
+        <span class="dyn-prompt" id="dynPrompt">Command:</span>
+        <span class="dyn-val" id="dynVal"></span>
+        <span class="dyn-hint" id="dynHint"></span>
+      </div>
+
+      <!-- Floating Hatch Options Bar (Appears when Hatch tool is active) -->
+      <div class="hatch-bar" id="hatchOptionsBar">
+        <span style="font-weight: 600; color: #00e5ff;">HATCH:</span>
+        <span style="color: #94a3b8; font-size: 11px; margin-right: 4px;">Click inside closed areas (Additive) or select objects:</span>
+        <label>Pattern:
+          <select id="hatchPatternSelect">
+            <option value="ANSI31" selected>ANSI31 (Iron/Steel 45°)</option>
+            <option value="ANSI32">ANSI32 (Brass/Crosshatch)</option>
+            <option value="SOLID">SOLID (Color Fill)</option>
+            <option value="BRICK">BRICK (Masonry)</option>
+            <option value="DOTS">DOTS (Concrete/Aggregate)</option>
+          </select>
+        </label>
+        <label>Scale:
+          <input type="number" id="hatchScaleInput" value="8" min="2" max="60" step="2" style="width: 50px;">
+        </label>
+        <label>Angle:
+          <input type="number" id="hatchAngleInput" value="45" min="0" max="360" step="15" style="width: 50px;">°
+        </label>
+        <button class="btn btn-sm btn-success" id="btnFinishHatchSession" style="background: #16a34a; color: white;" title="Commit hatched areas (Enter / Space / Right-click)">Finish Hatch (Enter)</button>
+        <button class="btn btn-sm btn-primary" id="btnApplyHatch">Apply to Selection</button>
+        <button class="btn btn-sm" id="btnCloseHatchBar">Close</button>
+      </div>
+
+      <!-- View Controls -->
+      <div class="view-controls">
+        <button class="view-btn" id="btnZoomFit" data-tip-title="Zoom Extents (Z E Enter)" data-tip-desc="Frame all drawing entities within the visible canvas viewport.">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+        </button>
+        <button class="view-btn" id="btnZoomIn" data-tip-title="Zoom In (+)" data-tip-desc="Magnify canvas view centered at cursor.">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+        </button>
+        <button class="view-btn" id="btnZoomOut" data-tip-title="Zoom Out (-)" data-tip-desc="Reduce canvas magnification.">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+        </button>
+        <button class="view-btn" id="btnResetView" data-tip-title="Reset View Origin" data-tip-desc="Reset viewport coordinates to origin (0, 0) at 100% zoom.">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Vertical Resizer for Right Sidebar -->
+    <div class="panel-resizer-v" id="resizerRightSidebar" title="Drag to resize sidebar. Double-click to collapse/expand.">
+      <div class="resizer-handle"></div>
+      <button class="panel-collapse-btn" id="btnToggleRightSidebar" title="Toggle Right Sidebar (Ctrl+1)">▶</button>
+    </div>
+
+    <!-- Right Sidebar Panels -->
+    <div class="sidebar-right" id="sidebarRight">
+      <div class="sidebar-tabs">
+        <button class="tab-btn active" data-tab="tabLayers">Layers</button>
+        <button class="tab-btn" data-tab="tabProperties">Properties</button>
+        <button class="tab-btn" data-tab="tabSettings">Drafting</button>
+      </div>
+
+      <!-- Tab 1: Layers Manager -->
+      <div class="tab-content active" id="tabLayers">
+        <div class="panel-section">
+          <div class="section-title">
+            <span>Layers</span>
+            <button class="btn btn-sm" id="btnAddLayer">+ New Layer</button>
+          </div>
+          <!-- Columns description -->
+          <div class="layers-table-header">
+            <span style="width: 18px; text-align: center;" title="Visibility: On / Off">Vis</span>
+            <span style="width: 18px; text-align: center;" title="Freeze / Thaw">Frz</span>
+            <span style="width: 18px; text-align: center;" title="Lock / Unlock">Lck</span>
+            <span style="width: 16px; text-align: center;">Clr</span>
+            <span style="flex: 1; padding-left: 4px;">Name</span>
+          </div>
+          <div class="layers-list" id="layersList">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <div class="panel-section" id="activeLayerInfo">
+          <div class="section-title">Active Layer Settings</div>
+          <div class="prop-grid">
+            <span class="prop-label">Name</span>
+            <input type="text" class="prop-input" id="editLayerName">
+
+            <span class="prop-label">Color</span>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <input type="color" id="editLayerColor" style="width: 32px; height: 26px; border: none; background: transparent; cursor: pointer;">
+              <span id="editLayerColorHex" style="font-family: monospace; font-size: 11px;">#ffffff</span>
+            </div>
+
+            <span class="prop-label">Lineweight</span>
+            <select class="prop-input" id="editLayerWidth">
+              <option value="0.15">0.15 mm</option>
+              <option value="0.25">0.25 mm (Standard)</option>
+              <option value="0.35">0.35 mm</option>
+              <option value="0.50">0.50 mm (Medium)</option>
+              <option value="0.70">0.70 mm (Thick)</option>
+              <option value="1.00">1.00 mm (Heavy)</option>
+              <option value="1.40">1.40 mm</option>
+            </select>
+
+            <span class="prop-label">Linetype</span>
+            <select class="prop-input" id="editLayerType">
+              <option value="continuous">Continuous —————</option>
+              <option value="dashed">Dashed (Hidden) - - -</option>
+              <option value="center">Center (Dash-Dot) — · —</option>
+              <option value="phantom">Phantom — ·· —</option>
+              <option value="dotted">Dotted · · · ·</option>
+              <option value="dashdot">Dash-Dot — · —</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Properties Inspector -->
+      <div class="tab-content" id="tabProperties">
+        <div id="noSelectionMsg" style="color: var(--text-muted); font-size: 12px; padding: 12px 0; text-align: center;">
+          No entity selected.<br>Click an object or drag a selection window.<br><br>
+          <span style="color: #64748b; font-size: 11px;">Drag L &rarr; R: Window (enclosed)<br>Drag R &larr; L: Crossing (any touched)<br>Press <strong>Esc</strong> to clear.</span>
+        </div>
+        <div id="selectionProps" style="display: none;">
+          <div class="panel-section">
+            <div class="section-title" id="selectedEntityType" style="display: flex; justify-content: space-between; align-items: center;">
+              <span>Properties</span>
+              <span id="selectedEntityBadge" style="font-size: 10px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; padding: 2px 6px; border-radius: 3px; font-weight: 600;">1 Object</span>
+            </div>
+
+            <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #94a3b8; margin: 10px 0 6px 0; border-bottom: 1px solid #334155; padding-bottom: 3px;">General</div>
+            <div class="prop-grid" id="entityPropsGrid">
+              <!-- Dynamically populated with Layer, Color, Lineweight, and Independent Linetype -->
+            </div>
+
+            <div id="geometrySectionWrapper">
+              <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #94a3b8; margin: 14px 0 6px 0; border-bottom: 1px solid #334155; padding-bottom: 3px;">Geometry</div>
+              <div class="prop-grid" id="entityGeometryGrid">
+                <!-- Dynamically populated per entity type: Line, Circle, Arc, Rectangle, Text, Insert, Hatch, etc. -->
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 14px;">
+            <button class="btn btn-sm btn-primary" id="btnExplodeSelected" style="display: none; background: #0284c7; border-color: #0284c7;">Explode Compound Object (X)</button>
+            <button class="btn btn-sm" id="btnDeleteSelected" style="background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #fca5a5;">Delete Selected (Del)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Drafting & Snapping Settings -->
+      <div class="tab-content" id="tabSettings">
+        <div class="panel-section">
+          <div class="section-title">Grid & Units</div>
+          <div class="prop-grid">
+            <span class="prop-label">Major Grid</span>
+            <input type="number" class="prop-input" id="settingMajorGrid" value="50" min="10" step="10">
+
+            <span class="prop-label">Minor Grid</span>
+            <input type="number" class="prop-input" id="settingMinorGrid" value="10" min="1" step="1">
+
+            <span class="prop-label">Snap Dist</span>
+            <input type="number" class="prop-input" id="settingSnapDist" value="10" min="1" step="1">
+
+            <span class="prop-label">Units</span>
+            <select class="prop-input" id="settingUnits">
+              <option value="unitless" selected>Unitless (Generic CAD)</option>
+              <option value="mm">Millimeters (mm)</option>
+              <option value="m">Meters (m)</option>
+              <option value="in">Inches (in)</option>
+              <option value="ft">Feet (ft)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div class="section-title" style="margin: 0;">Object Snap (OSNAP)</div>
+            <div style="font-size: 10px; display: flex; gap: 6px;">
+              <a href="javascript:void(0)" id="sidebarSnapSelectAll" class="osnap-flyout-link">All</a>
+              <span style="color: var(--text-muted);">|</span>
+              <a href="javascript:void(0)" id="sidebarSnapClearAll" class="osnap-flyout-link">Clear</a>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 7px; font-size: 11px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="snapEndpoint" checked>
+              <svg width="12" height="12" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" fill="none" stroke="#22c55e" stroke-width="2.5"/></svg>
+              <span>Endpoint</span> <span style="margin-left: auto; color: var(--text-muted); font-size: 9px; font-family: monospace;">END</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="snapMidpoint" checked>
+              <svg width="12" height="12" viewBox="0 0 16 16"><polygon points="8,2 15,14 1,14" fill="none" stroke="#22c55e" stroke-width="2.5"/></svg>
+              <span>Midpoint</span> <span style="margin-left: auto; color: var(--text-muted); font-size: 9px; font-family: monospace;">MID</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="snapCenter" checked>
+              <svg width="12" height="12" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#22c55e" stroke-width="2.5"/></svg>
+              <span>Center</span> <span style="margin-left: auto; color: var(--text-muted); font-size: 9px; font-family: monospace;">CEN</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="snapGeometricCenter">
+              <svg width="12" height="12" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#22c55e" stroke-width="2"/><line x1="8" y1="3" x2="8" y2="13" stroke="#22c55e" stroke-width="2"/><line x1="3" y1="8" x2="13" y2="8" stroke="#22c55e" stroke-width="2"/></svg>
+              <span>Geometric Center</span> <span style="margin-left: auto; color: var(--text-muted); font-size: 9px; font-family: monospace;">GCEN</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="snapQuadrant" checked>
+              <svg width="12" height="12" viewBox="0 0 16 16"><polygon points="8,1 15,8 8,15 1,8" fill="none" stroke="#22c55e" stroke-width="2.5"/></svg>
+              <span>Quadrant</span> <span style="margin-left: auto; color: var(--text-muted); font-size: 9px; font-family: monospace;">QUA</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="snapIntersection" checked>
+              <svg width="12" height="12" viewBox="0 0 16 16"><line x1="2" y1="2" x2="14" y2="14" stroke="#22c55e" stroke-width="2.5"/><line x1="14" y1="2" x2="2" y2="14" stroke="#22c55e" stroke-width="2.5"/></svg>
+              <span>Intersection</span> <span style="margin-left: auto; color: var(--text-muted); font-size: 9px; font-family: monospace;">INT</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="snapPerpendicular">
+              <svg width="12" height="12" viewBox="0 0 16 16"><polyline points="2,14 14,14 14,2" fill="none" stroke="#22c55e" stroke-width="2.5"/><rect x="8" y="8" width="6" height="6" fill="none" stroke="#22c55e" stroke-width="1.5"/></svg>
+              <span>Perpendicular</span> <span style="margin-left: auto; color: var(--text-muted); font-size: 9px; font-family: monospace;">PER</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="snapTangent">
+              <svg width="12" height="12" viewBox="0 0 16 16"><circle cx="8" cy="9" r="5" fill="none" stroke="#22c55e" stroke-width="2"/><line x1="1" y1="4" x2="15" y2="4" stroke="#22c55e" stroke-width="2.5"/></svg>
+              <span>Tangent</span> <span style="margin-left: auto; color: var(--text-muted); font-size: 9px; font-family: monospace;">TAN</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="snapNearest">
+              <svg width="12" height="12" viewBox="0 0 16 16"><polygon points="2,2 14,14 2,14 14,2" fill="none" stroke="#22c55e" stroke-width="2"/></svg>
+              <span>Nearest</span> <span style="margin-left: auto; color: var(--text-muted); font-size: 9px; font-family: monospace;">NEA</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="snapNode">
+              <svg width="12" height="12" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="none" stroke="#22c55e" stroke-width="2"/><line x1="4" y1="4" x2="12" y2="12" stroke="#22c55e" stroke-width="2"/><line x1="12" y1="4" x2="4" y2="12" stroke="#22c55e" stroke-width="2"/></svg>
+              <span>Node / Point</span> <span style="margin-left: auto; color: var(--text-muted); font-size: 9px; font-family: monospace;">NOD</span>
+            </label>
+          </div>
+          <button class="btn btn-sm" id="btnOpenOsnapDialogFromSidebar" style="width: 100%; margin-top: 10px;">More Snap Settings (OSNAP)...</button>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-title">Dimensions & Text</div>
+          <div class="prop-grid">
+            <span class="prop-label">Dim Display</span>
+            <select class="prop-input" id="settingDimUnit">
+              <option value="byDrawing" selected>By Drawing Units</option>
+              <option value="mm">Force Millimeters (mm)</option>
+              <option value="m">Force Meters (m)</option>
+              <option value="in">Force Inches (12.50")</option>
+              <option value="arch">Architectural (1'-0 1/2")</option>
+              <option value="ft">Force Feet (1.04')</option>
+              <option value="dual_mm_in">Dual: mm [in]</option>
+              <option value="dual_in_mm">Dual: in [mm]</option>
+              <option value="unitless">Unitless Numbers</option>
+            </select>
+
+            <span class="prop-label">Dim Scale</span>
+            <input type="number" class="prop-input" id="settingDimScale" value="1.0" step="0.1" min="0.0001">
+
+            <span class="prop-label">Dim Suffix</span>
+            <input type="text" class="prop-input" id="settingDimSuffix" placeholder="e.g. mm, in, typ.">
+
+            <span class="prop-label">Dim Text Size</span>
+            <input type="number" class="prop-input" id="settingDimTextSize" value="12" min="6" max="72">
+
+            <span class="prop-label">Arrow Size</span>
+            <input type="number" class="prop-input" id="settingArrowSize" value="8" min="3" max="30">
+
+            <span class="prop-label">Precision</span>
+            <select class="prop-input" id="settingPrecision">
+              <option value="0">0</option>
+              <option value="1">0.1</option>
+              <option value="2" selected>0.01</option>
+              <option value="3">0.001</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Command Console & Status Bar -->
+  <footer class="bottom-bar" id="bottomBar">
+    <div class="studio-console-resizer" id="studioConsoleGrip" title="Drag to resize command history; double-click to collapse"></div>
+    <!-- Horizontal Resizer for Bottom Console -->
+    <div class="panel-resizer-h" id="resizerBottomBar" title="Drag to resize command history console. Double-click to collapse/expand.">
+      <div class="resizer-handle-h"></div>
+      <button class="panel-collapse-btn-h" id="btnToggleBottomHistory" title="Toggle Command History (Collapse/Expand)">▼</button>
+    </div>
+    <div class="cmd-history" id="cmdHistory"></div>
+    <div class="cmd-line">
+      <span class="cmd-prompt-label" id="cmdPromptLabel">Command:</span>
+      <input type="text" class="cmd-input" id="cmdInput" placeholder="Type command (LINE, CIRCLE, ARC, OFFSET, TRIM, EXTEND, FILLET, CHAMFER, ARRAY, STRETCH, HATCH, BLOCK, STEEL, UNITS...)" autocomplete="off">
+      <div class="cmd-actions" id="cmdActions"></div>
+      <div id="studioCommandSuggest" class="studio-command-suggest" role="listbox" aria-label="Command suggestions"></div>
+    </div>
+    <div class="status-bar">
+      <div class="status-left">
+        <span id="coordDisplay">X: 0.00, Y: 0.00</span>
+        <div class="status-unit-badge" id="btnStatusUnits" title="Drawing Units: Click to change or type UNITS">Unit: unitless ▼</div>
+        <div class="status-toggles">
+          <div class="toggle-chip active" id="btnToggleGrid" data-tip-title="Grid Display (F7)" data-tip-desc="Toggle background drafting grid on and off.">GRID [F7]</div>
+          <div class="toggle-chip" id="btnToggleSnap" data-tip-title="Grid Snap (F9)" data-tip-desc="Lock cursor to major/minor grid increments.">SNAP [F9]</div>
+          <div class="toggle-chip" id="btnToggleOrtho" data-tip-title="Ortho Mode (F8)" data-tip-desc="Restrict cursor horizontally and vertically. Direct distance entry enabled!">ORTHO [F8]</div>
+          <div class="toggle-chip" id="btnTogglePolar" data-tip-title="Polar Tracking (F10)" data-tip-desc="Constrain cursor movement to specified polar angle increments.">POLAR [F10]</div>
+          <div class="toggle-group" id="groupToggleOsnap">
+            <div class="toggle-chip active" id="btnToggleOsnap" data-tip-title="Object Snap (F3)" data-tip-desc="Toggle Object Snap on/off. Right-click or click arrow for snap selection menu.">OSNAP [F3]</div>
+            <div class="toggle-chip-arrow" id="btnOsnapArrow" title="Object Snap Selection Menu">▼</div>
+
+            <!-- Floating Quick Menu for OSNAP -->
+            <div class="osnap-flyout-menu" id="osnapQuickMenu">
+              <div class="osnap-flyout-header">
+                <span>Object Snap Modes</span>
+                <span style="font-size: 9px; color: #38bdf8;">[F3]</span>
+              </div>
+              <div id="osnapQuickList"></div>
+              <div class="osnap-flyout-divider"></div>
+              <div class="osnap-flyout-actions">
+                <a href="javascript:void(0)" class="osnap-flyout-link" id="quickSnapSelectAll">Select All</a>
+                <a href="javascript:void(0)" class="osnap-flyout-link" id="quickSnapClearAll">Clear All</a>
+              </div>
+              <div class="osnap-flyout-divider"></div>
+              <div class="osnap-flyout-item" id="btnOpenOsnapModalFromQuick">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                <span style="font-weight: 600;">Object Snap Settings...</span>
+                <span class="osnap-flyout-shortcut">DS</span>
+              </div>
+            </div>
+          </div>
+          <div class="toggle-chip active" id="btnToggleOtrack" data-tip-title="Object Snap Tracking (F11)" data-tip-desc="Track along alignment extension paths from acquired OSNAP points. Hover over 2 points to find their orthogonal intersection!">OTRACK [F11]</div>
+          <div class="toggle-chip" id="btnToggleLwt" data-tip-title="Lineweight Display (LWT)" data-tip-desc="Toggle real engineering lineweights or 1px drafting wireframe mode.">LWT</div>
+          <div class="toggle-chip" id="btnToggleCleanScreen" data-tip-title="Clean Screen (Ctrl+0)" data-tip-desc="Maximize canvas drawing area by hiding sidebars and toolbars.">CLEAN SCREEN [Ctrl+0]</div>
+        </div>
+      </div>
+      <div class="status-right">
+        <span id="selectionCount">0 selected</span>
+        <span id="zoomDisplay">Zoom: 100%</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating AutoCAD Rich Tooltip Element -->
+  <div class="cad-rich-tooltip" id="cadRichTooltip">
+    <div class="tt-header">
+      <span id="ttTitle">Tool Name</span>
+      <span class="tt-badge" id="ttBadge">HOTKEY</span>
+    </div>
+    <div class="tt-desc" id="ttDesc">Tool description goes here.</div>
+    <div class="tt-hint" id="ttHint">Shortcut hint or step instructions.</div>
+  </div>
+
+  <!-- Create Block Dialog Modal -->
+  <div class="modal-overlay" id="modalCreateBlock">
+    <div class="modal-card" style="width: 440px; max-width: 95vw;">
+      <div class="modal-header">
+        <span style="display: flex; align-items: center; gap: 8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          Block Definition (B / BMAKE)
+        </span>
+        <button class="layer-btn" id="btnCloseBlockModal" title="Close (Esc)">&times;</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px;">
+        <!-- 1. Name Section -->
+        <div>
+          <label style="font-size: 12px; font-weight: 600; color: var(--text-main); display: block; margin-bottom: 4px;">Block Name:</label>
+          <input type="text" class="prop-input" id="blockNameInput" placeholder="e.g. DOOR_36, VALVE, HEX_BOLT" style="width: 100%; box-sizing: border-box; font-weight: 600; letter-spacing: 0.5px;">
+        </div>
+
+        <!-- 2. Base Point Section (AutoCAD Style) -->
+        <div style="border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px; background: rgba(0,0,0,0.12);">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #38bdf8; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+            <span>Base Point (Insertion Point)</span>
+            <span id="blockBasePointStatus" style="font-size: 10px; font-weight: normal; color: var(--text-muted); text-transform: none;">Origin (0, 0)</span>
+          </div>
+          <button class="btn btn-sm" id="btnPickBlockBasePoint" type="button" style="width: 100%; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="3" x2="12" y2="21"></line><line x1="3" y1="12" x2="21" y2="12"></line></svg>
+            Pick Base Point on Canvas
+          </button>
+          <div style="display: flex; gap: 8px;">
+            <label style="flex: 1; font-size: 11px; color: var(--text-muted);">X:
+              <input type="number" class="prop-input" id="blockBaseX" value="0.00" step="any" style="margin-top: 2px;">
+            </label>
+            <label style="flex: 1; font-size: 11px; color: var(--text-muted);">Y:
+              <input type="number" class="prop-input" id="blockBaseY" value="0.00" step="any" style="margin-top: 2px;">
+            </label>
+          </div>
+        </div>
+
+        <!-- 3. Objects Section (AutoCAD Style) -->
+        <div style="border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px; background: rgba(0,0,0,0.12);">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #38bdf8; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+            <span>Objects</span>
+            <span id="blockSelectedCountBadge" style="font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);">0 objects selected</span>
+          </div>
+          <button class="btn btn-sm" id="btnSelectBlockObjects" type="button" style="width: 100%; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.4); color: #22c55e;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 2"></rect></svg>
+            Select Objects on Canvas
+          </button>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; color: var(--text-main); margin-top: 4px;">
+            <input type="checkbox" id="blockConvertCheck" checked> Convert selected objects to block instance
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
+        <button class="btn btn-sm" id="btnCancelCreateBlock">Cancel</button>
+        <button class="btn btn-sm btn-primary" id="btnConfirmCreateBlock">OK / Create Block</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Insert Block Dialog Modal -->
+  <div class="modal-overlay" id="modalInsertBlock">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>Insert Block Reference (I / INSERT)</span>
+        <button class="layer-btn" id="btnCloseInsertModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label>Select Block:
+          <select class="prop-input" id="insertBlockSelect" style="margin-top: 4px;">
+            <!-- Dynamically populated -->
+          </select>
+        </label>
+        <div style="display: flex; gap: 8px;">
+          <label style="flex: 1;">Scale:
+            <input type="number" class="prop-input" id="insertBlockScale" value="1" min="0.01" step="0.1">
+          </label>
+          <label style="flex: 1;">Rotation (°):
+            <input type="number" class="prop-input" id="insertBlockRotation" value="0" step="15">
+          </label>
+        </div>
+        <div style="font-size: 11px; color: #38bdf8; background: rgba(56, 189, 248, 0.1); padding: 8px; border-radius: 4px;">
+          Click "Place on Canvas" then click anywhere on drawing to set insertion point.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm" id="btnCancelInsertBlock">Cancel</button>
+        <button class="btn btn-sm btn-primary" id="btnConfirmInsertBlock">Place on Canvas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export PNG Dialog Modal (Print-Ready / Clean White Paper) -->
+  <div class="modal-overlay" id="modalExportPNG">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>Export PNG Image (Print-Ready / Publication)</span>
+        <button class="layer-btn" id="btnClosePNGModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label>Background Color:
+          <select class="prop-input" id="pngBgSelect" style="margin-top: 4px;">
+            <option value="white" selected>⚪ Clean White Paper (Ink-Friendly / Print-Ready)</option>
+            <option value="dark">⚫ Dark Canvas (Screen Display)</option>
+            <option value="transparent">🔲 Transparent Background</option>
+          </select>
+        </label>
+        <label>Resolution & Quality:
+          <select class="prop-input" id="pngResSelect" style="margin-top: 4px;">
+            <option value="2" selected>High-Res 2X (300 DPI - Sharp Print)</option>
+            <option value="1">Standard 1X (Screen Resolution)</option>
+            <option value="3">Ultra-Res 3X (Large Format Blueprint)</option>
+            <option value="4">Maximum 4X (Archival Quality)</option>
+          </select>
+        </label>
+        <label>Export Extents:
+          <select class="prop-input" id="pngCropSelect" style="margin-top: 4px;">
+            <option value="extents" selected>Fit All Drawing Entities (Zoom Extents)</option>
+            <option value="viewport">Current Viewport View</option>
+          </select>
+        </label>
+        <label>Dimension Units on Export:
+          <select class="prop-input" id="pngDimUnitSelect" style="margin-top: 4px;">
+            <option value="as_drawn" selected>As Drawn in Viewport</option>
+            <option value="in">Force Inches (e.g. 4.72")</option>
+            <option value="arch">Force Architectural (e.g. 1'-3 1/2")</option>
+            <option value="mm">Force Millimeters (e.g. 120.00 mm)</option>
+            <option value="m">Force Meters (e.g. 0.12 m)</option>
+            <option value="unitless">Force Unitless (Numbers Only)</option>
+          </select>
+        </label>
+        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+          <input type="checkbox" id="pngInvertWhite" checked> Invert White Linework to Black Ink on light backgrounds
+        </label>
+        <div style="font-size: 11px; color: #22c55e; background: rgba(34, 197, 94, 0.1); padding: 8px; border-radius: 4px;">
+          ✓ Optimized for printing: Pure white background will not waste black ink. Crisp black and colored vector linework.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm" id="btnCancelPNG">Cancel</button>
+        <button class="btn btn-sm btn-primary" id="btnConfirmPNGDownload">Download PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AISC / CISC Steel Profiles & Useful Engineering Library Modal -->
+  <div class="modal-overlay" id="modalSteelLibrary">
+    <div class="modal-card-lg">
+      <div class="modal-header">
+        <span>AISC & CISC Structural Steel & Engineering Library (STL)</span>
+        <button class="layer-btn" id="btnCloseSteelModal">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 12px;">
+        <div class="steel-container">
+          <!-- Left: Categories, Search & Profile List -->
+          <div class="steel-sidebar">
+            <input type="text" class="prop-input" id="steelSearchInput" placeholder="🔍 Search (e.g. W12, HSS, C8, Angle, Baseplate)...">
+            <div class="steel-cat-tabs" id="steelCatTabs">
+              <button class="steel-cat-btn active" data-cat="w_shapes">W-Shapes</button>
+              <button class="steel-cat-btn" data-cat="hss_rect">HSS Rect/Sq</button>
+              <button class="steel-cat-btn" data-cat="pipe">Pipe / Round</button>
+              <button class="steel-cat-btn" data-cat="channels">Channels (C)</button>
+              <button class="steel-cat-btn" data-cat="angles">Angles (L)</button>
+              <button class="steel-cat-btn" data-cat="tees">Tees (WT)</button>
+              <button class="steel-cat-btn" data-cat="details">Details & Baseplate</button>
+              <button class="steel-cat-btn" data-cat="fasteners">Fasteners & Symbols</button>
+            </div>
+            <div class="steel-list" id="steelProfileList">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Right: Interactive Cross-Section Preview & Options -->
+          <div class="steel-detail-pane">
+            <div class="steel-preview-box">
+              <canvas id="steelPreviewCanvas" width="400" height="190"></canvas>
+            </div>
+
+            <!-- Profile Specifications Table -->
+            <div style="font-size: 11px; font-weight: 700; color: #38bdf8;" id="steelProfileTitle">AISC W12x50 Wide Flange Beam</div>
+            <table class="steel-props-table" id="steelPropsTable">
+              <!-- Rendered dynamically -->
+            </table>
+
+            <!-- Placement & Format Options -->
+            <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--panel-border); border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 11px;">
+              <div style="display: flex; gap: 16px; align-items: center;">
+                <span style="font-weight: 600; color: var(--text-muted);">Insert As:</span>
+                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer;">
+                  <input type="radio" name="steelInsertMode" value="block" checked> Reusable Block Reference
+                </label>
+                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer;">
+                  <input type="radio" name="steelInsertMode" value="regular"> Regular Geometry (Editable Lines)
+                </label>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <label>Unit Scaling:
+                  <select class="prop-input" id="steelUnitScaling" style="margin-top: 3px;">
+                    <option value="auto" selected>Auto Match Drawing Units</option>
+                    <option value="in">Imperial (Inches 1:1)</option>
+                    <option value="mm">Metric (Millimeters)</option>
+                  </select>
+                </label>
+                <label>Base Point:
+                  <select class="prop-input" id="steelBasePointSelect" style="margin-top: 3px;">
+                    <option value="center" selected>Center / Centroid</option>
+                    <option value="top_center">Top Flange Center</option>
+                    <option value="bottom_center">Bottom Flange Center</option>
+                    <option value="bottom_left">Bottom Left Corner</option>
+                  </select>
+                </label>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <label>Scale Factor:
+                  <input type="number" class="prop-input" id="steelScaleInput" value="1.0" step="0.1" min="0.001" style="margin-top: 3px;">
+                </label>
+                <label>Rotation (°):
+                  <input type="number" class="prop-input" id="steelRotationInput" value="0" step="15" style="margin-top: 3px;">
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm" id="btnCancelSteel">Cancel</button>
+        <button class="btn btn-sm btn-primary" id="btnConfirmInsertSteel">Place on Canvas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Units & Dimensions Modal -->
+  <div class="modal-overlay" id="modalUnits">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>Drawing Units & Dimension Format (UNITS / DDUNITS)</span>
+        <button class="layer-btn" id="btnCloseUnitsModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label>Active Drawing Units:
+          <select class="prop-input" id="modalDrawingUnitsSelect" style="margin-top: 4px;">
+            <option value="unitless" selected>Unitless - Generic CAD Units</option>
+            <option value="mm">Millimeters (mm) - Metric</option>
+            <option value="m">Meters (m) - Civil / Architectural</option>
+            <option value="in">Inches (in) - US Imperial</option>
+            <option value="ft">Feet (ft) - Civil Engineering</option>
+          </select>
+        </label>
+
+        <label>Dimension Line Display Option:
+          <select class="prop-input" id="modalDimDisplaySelect" style="margin-top: 4px;">
+            <option value="byDrawing" selected>Match Active Drawing Units</option>
+            <option value="in">Print / Display in Inches (Decimal: e.g. 4.72")</option>
+            <option value="arch">Print / Display in Architectural (e.g. 1'-3 1/2")</option>
+            <option value="mm">Print / Display in Millimeters (e.g. 120.00 mm)</option>
+            <option value="m">Print / Display in Meters (e.g. 0.12 m)</option>
+            <option value="ft">Print / Display in Feet (e.g. 1.04')</option>
+            <option value="dual_mm_in">Dual Units: mm [in] (e.g. 120.00 mm [4.72"])</option>
+            <option value="dual_in_mm">Dual Units: in [mm] (e.g. 4.72" [120.00 mm])</option>
+            <option value="unitless">Unitless (Numbers Only: 120.00)</option>
+          </select>
+        </label>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <label>Dimension Linear Scale:
+            <input type="number" class="prop-input" id="modalDimScaleInput" value="1.0" step="0.1" min="0.0001" style="margin-top: 4px;">
+          </label>
+          <label>Display Precision:
+            <select class="prop-input" id="modalDimPrecisionSelect" style="margin-top: 4px;">
+              <option value="0">0 (Integer)</option>
+              <option value="1">0.1</option>
+              <option value="2" selected>0.01 (Standard)</option>
+              <option value="3">0.001 (High Precision)</option>
+              <option value="4">0.0001</option>
+            </select>
+          </label>
+        </div>
+
+        <label>Custom Suffix / Label:
+          <input type="text" class="prop-input" id="modalDimSuffixInput" placeholder="e.g. mm, in, typ., REF" style="margin-top: 4px;">
+        </label>
+
+        <div style="font-size: 11px; color: #38bdf8; background: rgba(56, 189, 248, 0.1); padding: 8px; border-radius: 4px;">
+          ✓ Dimension lines automatically format and calculate according to selected unit rules.
+        </div>
+
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 6px; padding: 6px 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--panel-border); border-radius: 4px;">
+          <input type="checkbox" id="modalScaleGeometryCheck" checked style="accent-color: #38bdf8; width: 15px; height: 15px; cursor: pointer;">
+          <span style="font-size: 11px; color: #f8fafc; font-weight: 500;">Scale existing drawing geometry to reflect new units (AutoCAD standard)</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm" id="btnCancelUnits">Cancel</button>
+        <button class="btn btn-sm btn-primary" id="btnConfirmUnits">Apply Units</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dimension & Leader Style Manager Modal (DIMSTYLE / DDIM) -->
+  <div class="modal-overlay" id="modalDimStyle">
+    <div class="modal-card" style="width: 520px; max-width: 95vw;">
+      <div class="modal-header">
+        <span style="display: flex; align-items: center; gap: 8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"></line><polyline points="8 4 4 7 8 10"></polyline><polyline points="16 4 20 7 16 10"></polyline><line x1="4" y1="7" x2="4" y2="19" stroke-dasharray="2 2"></line><line x1="20" y1="7" x2="20" y2="19" stroke-dasharray="2 2"></line></svg>
+          Dimension & Leader Style Manager (DIMSTYLE / DDIM)
+        </span>
+        <button class="layer-btn" id="btnCloseDimStyleModal">&times;</button>
+      </div>
+      <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+        <div style="font-weight: 600; font-size: 11px; color: #38bdf8; margin-bottom: 6px; border-bottom: 1px solid var(--panel-border); padding-bottom: 4px; letter-spacing: 0.5px;">
+          ARROWHEADS & SYMBOLS
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+          <label>Dimension Arrowhead:
+            <select class="prop-input" id="dimStyleArrowSelect" style="margin-top: 4px;">
+              <option value="closedFilled" selected>Closed Filled (Standard)</option>
+              <option value="open">Open (Arrow)</option>
+              <option value="dot">Dot</option>
+              <option value="tick">Architectural Tick (45° Slash)</option>
+              <option value="none">None</option>
+            </select>
+          </label>
+          <label>Dimension Arrow Size:
+            <input type="number" class="prop-input" id="dimStyleArrowSizeInput" value="8" min="1" max="50" step="1" style="margin-top: 4px;">
+          </label>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+          <label>Leader Arrowhead:
+            <select class="prop-input" id="dimStyleLeaderArrowSelect" style="margin-top: 4px;">
+              <option value="closedFilled" selected>Closed Filled (Standard)</option>
+              <option value="open">Open (Arrow)</option>
+              <option value="dot">Dot</option>
+              <option value="tick">Architectural Tick (45° Slash)</option>
+              <option value="none">None</option>
+            </select>
+          </label>
+          <label>Leader Arrow Size:
+            <input type="number" class="prop-input" id="dimStyleLeaderArrowSizeInput" value="8" min="1" max="50" step="1" style="margin-top: 4px;">
+          </label>
+        </div>
+
+        <div style="font-weight: 600; font-size: 11px; color: #38bdf8; margin-bottom: 6px; border-bottom: 1px solid var(--panel-border); padding-bottom: 4px; letter-spacing: 0.5px;">
+          DIMENSION & LEADER TEXT
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+          <label>Text Height:
+            <input type="number" class="prop-input" id="dimStyleTextHeightInput" value="11" min="1" max="100" step="1" style="margin-top: 4px;">
+          </label>
+          <label>Text Offset From Line:
+            <input type="number" class="prop-input" id="dimStyleTextOffsetInput" value="4" min="0" max="50" step="0.5" style="margin-top: 4px;">
+          </label>
+        </div>
+
+        <div style="font-weight: 600; font-size: 11px; color: #38bdf8; margin-bottom: 6px; border-bottom: 1px solid var(--panel-border); padding-bottom: 4px; letter-spacing: 0.5px;">
+          LINES & LEADER LANDING
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+          <label>Leader Landing Length:
+            <input type="number" class="prop-input" id="dimStyleLeaderLandingInput" value="12" min="1" max="100" step="1" style="margin-top: 4px;">
+          </label>
+          <label>Ext Line Overshoot:
+            <input type="number" class="prop-input" id="dimStyleExtOvershootInput" value="3" min="0" max="50" step="0.5" style="margin-top: 4px;">
+          </label>
+        </div>
+
+        <div style="font-weight: 600; font-size: 11px; color: #38bdf8; margin-bottom: 6px; border-bottom: 1px solid var(--panel-border); padding-bottom: 4px; letter-spacing: 0.5px;">
+          PRIMARY UNITS & FORMAT
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+          <label>Dimension Units:
+            <select class="prop-input" id="dimStyleUnitSelect" style="margin-top: 4px;">
+              <option value="byDrawing" selected>By Drawing Units</option>
+              <option value="unitless">Unitless (Numbers only)</option>
+              <option value="mm">Millimeters (mm)</option>
+              <option value="m">Meters (m)</option>
+              <option value="in">Inches (in)</option>
+              <option value="arch">Architectural (ft-in)</option>
+              <option value="ft">Feet (ft)</option>
+              <option value="dual_mm_in">Dual mm [in]</option>
+              <option value="dual_in_mm">Dual in [mm]</option>
+            </select>
+          </label>
+          <label>Precision:
+            <select class="prop-input" id="dimStylePrecisionSelect" style="margin-top: 4px;">
+              <option value="0">0 (Integer)</option>
+              <option value="1">0.1</option>
+              <option value="2" selected>0.01 (Standard)</option>
+              <option value="3">0.001</option>
+              <option value="4">0.0001</option>
+            </select>
+          </label>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+          <label>Prefix:
+            <input type="text" class="prop-input" id="dimStylePrefixInput" placeholder="e.g. Ø, R, ±" style="margin-top: 4px;">
+          </label>
+          <label>Suffix:
+            <input type="text" class="prop-input" id="dimStyleSuffixInput" placeholder="e.g. TYP., MAX" style="margin-top: 4px;">
+          </label>
+        </div>
+
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 8px; padding: 6px 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--panel-border); border-radius: 4px;">
+          <input type="checkbox" id="dimStyleApplyToExistingCheck" checked style="accent-color: #38bdf8; width: 15px; height: 15px; cursor: pointer;">
+          <span style="font-size: 11px; color: #f8fafc; font-weight: 500;">Update all existing dimensions & leaders in current drawing</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm" id="btnCancelDimStyle">Cancel</button>
+        <button class="btn btn-sm btn-primary" id="btnConfirmDimStyle">Set Current / Apply Style</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Files Modal (DXF, DWG, SVG, JSON, CSV) -->
+  <div class="modal-overlay" id="modalImport">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>Import Drawing / Geometry (IMPORT)</span>
+        <button class="layer-btn" id="btnCloseImportModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="border: 2px dashed var(--panel-border); border-radius: 6px; padding: 24px; text-align: center; cursor: pointer; transition: all 0.2s;" id="importDropzone">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" style="margin: 0 auto 8px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-main);">Drag & Drop Drawing Files Here</div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">or click to browse your computer</div>
+          <button class="btn btn-sm btn-primary" style="margin-top: 12px;" id="btnBrowseImport">Browse Files...</button>
+        </div>
+
+        <div style="margin-top: 12px; font-size: 11px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
+          <div><strong>Supported Import Formats:</strong></div>
+          <div>• <strong>AutoCAD DXF (.dxf)</strong>: Industry standard ASCII DXF (Release 12 through 2024). Full entities, layers, blocks, and dimensions.</div>
+          <div>• <strong>AutoCAD DWG (.dwg)</strong>: Binary DWG reader & instant converter assistant.</div>
+          <div>• <strong>SVG Vector (.svg)</strong>: Scalable vector graphics converted to native CAD geometry.</div>
+          <div>• <strong>CAD Project (.json, .cad)</strong>: Full project workspace restore.</div>
+          <div>• <strong>XYZ Point Coordinates (.csv, .txt)</strong>: Surveying point clouds and node tables.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm" id="btnCancelImport">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DWG Assistant Modal -->
+  <div class="modal-overlay" id="modalDWGHelp">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>AutoCAD DWG Format Assistant</span>
+        <button class="layer-btn" id="btnCloseDWGHelp">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size: 12px; line-height: 1.5; color: var(--text-main);">
+          <p id="dwgDetectInfo">An AutoCAD Binary DWG file was detected.</p>
+          <p style="color: var(--text-muted); margin-top: 8px;">
+            Because binary <code>.dwg</code> is Autodesk's proprietary encrypted binary format, modern web browsers work directly with <strong>AutoCAD DXF (Drawing Exchange Format)</strong> which contains 100% identical vector linework, layers, blocks, and coordinates.
+          </p>
+          <div style="background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 10px; margin-top: 10px;">
+            <strong style="color: #38bdf8;">How to open any DWG in 5 seconds:</strong>
+            <ol style="margin: 6px 0 0 16px; padding: 0;">
+              <li>In AutoCAD, Civil 3D, or LibreCAD, choose <strong>File &rarr; Save As</strong>.</li>
+              <li>Select <strong>AutoCAD 2018 DXF</strong> or <strong>AutoCAD 2000 DXF</strong> (*.dxf).</li>
+              <li>Click Import in this CAD studio to load instantly!</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm btn-primary" id="btnSelectDXFInstead">Choose DXF / SVG File</button>
+        <button class="btn btn-sm" id="btnCloseDWGHelpBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cursor Context Snap Override Menu (Shift + Right Click) -->
+  <div class="osnap-cursor-menu" id="osnapCursorMenu">
+    <div class="osnap-flyout-header">
+      <span>Snap Overrides</span>
+      <span style="font-size: 9px; color: var(--text-muted);">1-Click</span>
+    </div>
+    <div id="osnapCursorList"></div>
+    <div class="osnap-flyout-divider"></div>
+    <div class="osnap-flyout-item" data-override="none">
+      <div class="osnap-flyout-glyph" style="color: #ef4444;">⊘</div>
+      <span class="osnap-flyout-name">None</span>
+      <span class="osnap-flyout-shortcut">NON</span>
+    </div>
+    <div class="osnap-flyout-divider"></div>
+    <div class="osnap-flyout-item" id="btnOpenOsnapModalFromCursor">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      <span style="font-weight: 600;">Osnap Settings...</span>
+      <span class="osnap-flyout-shortcut">DS</span>
+    </div>
+  </div>
+
+  <!-- Drafting Settings - Object Snap Modal -->
+  <div class="modal-overlay" id="modalOsnapSettings">
+    <div class="modal-card" style="width: 580px; max-width: 95vw;">
+      <div class="modal-header">
+        <span>Drafting Settings - Object Snap (OSNAP / DS)</span>
+        <button class="layer-btn" id="btnCloseOsnapModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--panel-border);">
+          <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; cursor: pointer;">
+            <input type="checkbox" id="modalOsnapMasterToggle" checked>
+            <span>Object Snap On (F3)</span>
+          </label>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-sm" id="modalSnapSelectAll">Select All</button>
+            <button class="btn btn-sm" id="modalSnapClearAll">Clear All</button>
+          </div>
+        </div>
+
+        <div class="osnap-grid" id="modalOsnapGrid">
+          <!-- Populated dynamically with all 10 snap cards -->
+        </div>
+
+        <div style="margin-top: 14px; font-size: 11px; color: var(--text-muted); background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 6px; padding: 8px 12px; display: flex; align-items: center; gap: 8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+          <span><strong>AutoCAD Tip:</strong> Press <kbd style="background: rgba(255,255,255,0.1); padding: 1px 4px; border-radius: 3px;">F3</kbd> to toggle snaps globally. Hold <kbd style="background: rgba(255,255,255,0.1); padding: 1px 4px; border-radius: 3px;">Shift + Right Click</kbd> anywhere on canvas to invoke single-point snap overrides.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm btn-primary" id="btnSaveOsnapSettings">OK (Apply Settings)</button>
+        <button class="btn btn-sm" id="btnCancelOsnapSettings">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="studioCommandPalette" class="studio-command-palette" hidden role="dialog" aria-modal="true" aria-label="Search commands">
+    <div class="studio-palette-shade"></div>
+    <section class="studio-palette-card">
+      <input id="studioPaletteSearch" type="search" placeholder="Search commands, panels, workspace actions..." aria-label="Search commands" autocomplete="off">
+      <div id="studioPaletteResults" class="studio-palette-results"></div>
+      <div class="studio-palette-footer">↑ ↓ Navigate &nbsp;·&nbsp; Enter Execute &nbsp;·&nbsp; Esc Close &nbsp;·&nbsp; Ctrl+K Open</div>
+    </section>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

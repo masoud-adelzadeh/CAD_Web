@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Production build output
+dist/
+test-results/
+playwright-report/
+
+# Python test caches and scratch scripts
+.pytest_cache/
+__pycache__/
+*.pyc
+scratch/
+
+# Archives
+*.zip
+
+# Antigravity Agent Local Profile & Scratch Artifacts
+.agents/project-profile.local.md
+.agents/scratch/
+.agents/cache/
+.agents/tmp/
+.agents/session-logs/
+
+# Logs & OS metadata
+*.log
+.DS_Store
+Thumbs.db
