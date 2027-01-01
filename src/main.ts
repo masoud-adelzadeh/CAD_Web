@@ -1,4 +1,5 @@
-import {filletWholePath,pathMetrics} from './polyline-geometry';
+import {applyTrim,applyExtend,applyBreak,applyChamfer,applyLengthen} from './modify';
+import {filletWholePath,pathMetrics,nearestPathEdge} from './polyline-geometry';
 import {initDraftingWorkflow, handleWorkflowPoint, renderWorkflowPreview, serializeWorkspace, restoreWorkspace} from './drafting-workflow';
 // --- Antigravity 2D CAD Studio Pro Main Entry Point ---
 import './types';
@@ -79,16 +80,11 @@ import {
   drawArrowhead,
   renderGrips,
   generateHatchLines,
-  trimEntity,
-  extendEntity,
   filletEntities,
-  chamferEntities,
   arrayEntitiesRectangular,
   arrayEntitiesPolar,
   stretchEntities,
-  breakEntity,
   joinEntities,
-  lengthenEntity,
   matchProperties,
   alignEntities
 } from './entities';
@@ -399,7 +395,7 @@ import {
       // 5. Circle Preview
       else if (cad.tool === 'circle' && cad.commandStep === 1) {
         const c = cad.commandData.center;
-        const r = dist(c.x, c.y, cur.x, cur.y);
+        const r = dist(c.x, c.y, cur.x, cur.y)/(cad.commandData.diameter?2:1);
         const sc = worldToScreen(c.x, c.y);
         ctx.strokeStyle = getLayer(cad.activeLayerId).color;
         ctx.lineWidth = 1;
@@ -624,7 +620,7 @@ import {
           const c = cad.commandData.center, m = cad.commandData.majorEnd;
           const r1 = Math.hypot(m.x - c.x, m.y - c.y);
           const rot = Math.atan2(m.y - c.y, m.x - c.x);
-          const r2 = Math.max(0.1, pointToSegmentDistance(cur.x, cur.y, c.x, c.y, m.x, m.y) || Math.hypot(cur.x - c.x, cur.y - c.y) * 0.5);
+          const r2 = Math.abs((cur.y-c.y)*Math.cos(rot)-(cur.x-c.x)*Math.sin(rot));
           const tempEl = createEllipse(c.x, c.y, r1, r2, rot);
           ctx.globalAlpha = 0.65;
           renderEntity(ctx, tempEl, false);
@@ -807,12 +803,10 @@ setRedrawHandler(requestRedraw);
         return;
       }
 
-      if (cad.settings.osnap) {
-        cad.activeSnap = calculateSnap(wpos.x, wpos.y);
-      } else {
-        cad.activeSnap = null;
-      }
-      const curSnap = cad.activeSnap || cad.activeTrackingSnap;
+      // Temporary overrides take precedence over F3 for this pick only.
+      cad.activeSnap = calculateSnap(wpos.x,wpos.y);
+      const curSnap = cad.activeSnap || (cad.snapOverride ? null : cad.activeTrackingSnap);
+      cad.snapOverride = null;
       const baseForOrtho = (cad.commandData && (cad.commandData.p1 || cad.commandData.basePoint || (cad.commandData.points && cad.commandData.points[cad.commandData.points.length - 1]))) || (cad.hotGrip && cad.hotGripStartPos) || (cad.mouse.isDraggingEntities && cad.mouse.dragStartWorld);
       const cur = curSnap || (cad.settings.ortho && baseForOrtho ? ortho(baseForOrtho.x, baseForOrtho.y) : (cad.settings.snap ? applyGridSnap(wpos) : wpos));
 
@@ -1086,49 +1080,6 @@ setRedrawHandler(requestRedraw);
         return;
       }
 
-      // Circle Tool
-      if (cad.tool === 'circle') {
-        if (cad.commandStep === 0) {
-          cad.commandData.center = cur;
-          cad.commandStep = 1;
-          logConsole('CIRCLE: Specify radius:', 'prompt-text');
-        } else {
-          const c = cad.commandData.center;
-          const r = dist(c.x, c.y, cur.x, cur.y);
-          if (r > 0) {
-            recordState('Circle');
-            cad.entities.push(createCircle(c.x, c.y, r));
-            cancelCurrentTool();
-            logConsole(`CIRCLE: Created (R: ${r.toFixed(2)}).`, 'success');
-          }
-        }
-        requestRedraw();
-        return;
-      }
-
-      // 3-Point Arc Tool
-      if (cad.tool === 'arc') {
-        if (cad.commandStep === 0) {
-          cad.commandData.p1 = cur;
-          cad.commandStep = 1;
-          logConsole('ARC: Specify second / midpoint:', 'prompt-text');
-        } else if (cad.commandStep === 1) {
-          cad.commandData.p2 = cur;
-          cad.commandStep = 2;
-          logConsole('ARC: Specify endpoint:', 'prompt-text');
-        } else if (cad.commandStep === 2) {
-          const solved = solve3PointArc(cad.commandData.p1, cad.commandData.p2, cur);
-          if (solved) {
-            recordState('Arc');
-            cad.entities.push(createArc(solved.cx, solved.cy, solved.r, solved.startAngle, solved.endAngle, solved.ccw));
-            cancelCurrentTool();
-            logConsole('ARC: Created.', 'success');
-          }
-        }
-        requestRedraw();
-        return;
-      }
-
       // Mirror Tool Execution
       if (cad.tool === 'mirror') {
         if (cad.commandStep === 0) {
@@ -1373,7 +1324,7 @@ setRedrawHandler(requestRedraw);
       // Trim Tool (TR / TRIM)
       if (cad.tool === 'trim') {
         if (cad.commandStep === 0) {
-          const hit = [...cad.entities].reverse().find(ent => (hitTestEntity(ent, cur.x, cur.y) || hitTestEntity(ent, wpos.x, wpos.y)) && isEntityEditable(ent));
+          const hit = [...cad.entities].reverse().find(ent => hitTestEntity(ent, wpos.x, wpos.y) && isEntityEditable(ent));
           if (hit) {
             if (!cad.commandData.cutters) cad.commandData.cutters = [];
             if (!cad.commandData.cutters.some(c => c.id === hit.id)) {
@@ -1384,27 +1335,17 @@ setRedrawHandler(requestRedraw);
             }
           }
         } else if (cad.commandStep === 1) {
-          const hit = [...cad.entities].reverse().find(ent => (hitTestEntity(ent, cur.x, cur.y) || hitTestEntity(ent, wpos.x, wpos.y)) && isEntityEditable(ent));
+          const hit = [...cad.entities].reverse().find(ent => hitTestEntity(ent, wpos.x, wpos.y) && isEntityEditable(ent));
           if (hit) {
             const cutters = (cad.commandData.cutters && cad.commandData.cutters.length > 0) ? cad.commandData.cutters : cad.entities.filter(ent => isEntityEditable(ent));
             if (e.shiftKey) {
-              const ok = extendEntity(hit, cutters, cur);
-              if (ok) {
-                recordState('Extend');
+              if (applyExtend(hit, cutters, wpos)) {
                 logConsole(`EXTEND (Shift-Trim): Extended ${hit.type}.`, 'success');
               } else {
                 logConsole('EXTEND (Shift-Trim): No intersecting boundary found in projection.', 'warning');
               }
             } else {
-              const res = trimEntity(hit, cutters, cur);
-              if (res) {
-                recordState('Trim');
-                if (res.removedId) {
-                  cad.entities = cad.entities.filter(ent => ent.id !== res.removedId);
-                }
-                if (res.added && res.added.length > 0) {
-                  cad.entities.push(...res.added);
-                }
+              if (applyTrim(hit, cutters, wpos)) {
                 logConsole(`TRIM: Trimmed ${hit.type}.`, 'success');
               } else {
                 logConsole('TRIM: Object does not intersect cutting edge(s).', 'warning');
@@ -1419,7 +1360,7 @@ setRedrawHandler(requestRedraw);
       // Extend Tool (EX / EXTEND)
       if (cad.tool === 'extend') {
         if (cad.commandStep === 0) {
-          const hit = [...cad.entities].reverse().find(ent => (hitTestEntity(ent, cur.x, cur.y) || hitTestEntity(ent, wpos.x, wpos.y)) && isEntityEditable(ent));
+          const hit = [...cad.entities].reverse().find(ent => hitTestEntity(ent, wpos.x, wpos.y) && isEntityEditable(ent));
           if (hit) {
             if (!cad.commandData.boundaries) cad.commandData.boundaries = [];
             if (!cad.commandData.boundaries.some(b => b.id === hit.id)) {
@@ -1430,27 +1371,17 @@ setRedrawHandler(requestRedraw);
             }
           }
         } else if (cad.commandStep === 1) {
-          const hit = [...cad.entities].reverse().find(ent => (hitTestEntity(ent, cur.x, cur.y) || hitTestEntity(ent, wpos.x, wpos.y)) && isEntityEditable(ent));
+          const hit = [...cad.entities].reverse().find(ent => hitTestEntity(ent, wpos.x, wpos.y) && isEntityEditable(ent));
           if (hit) {
             const boundaries = (cad.commandData.boundaries && cad.commandData.boundaries.length > 0) ? cad.commandData.boundaries : cad.entities.filter(ent => isEntityEditable(ent));
             if (e.shiftKey) {
-              const res = trimEntity(hit, boundaries, cur);
-              if (res) {
-                recordState('Trim');
-                if (res.removedId) {
-                  cad.entities = cad.entities.filter(ent => ent.id !== res.removedId);
-                }
-                if (res.added && res.added.length > 0) {
-                  cad.entities.push(...res.added);
-                }
+              if (applyTrim(hit, boundaries, wpos)) {
                 logConsole(`TRIM (Shift-Extend): Trimmed ${hit.type}.`, 'success');
               } else {
                 logConsole('TRIM (Shift-Extend): Object does not intersect cutting edge(s).', 'warning');
               }
             } else {
-              const ok = extendEntity(hit, boundaries, cur);
-              if (ok) {
-                recordState('Extend');
+              if (applyExtend(hit, boundaries, wpos)) {
                 logConsole(`EXTEND: Extended ${hit.type}.`, 'success');
               } else {
                 logConsole('EXTEND: No intersecting boundary found in projection.', 'warning');
@@ -1487,27 +1418,22 @@ setRedrawHandler(requestRedraw);
 
       // Chamfer Tool (CHA / CHAMFER)
       if (cad.tool === 'chamfer') {
-        const hit = [...cad.entities].reverse().find(ent => (hitTestEntity(ent, cur.x, cur.y) || hitTestEntity(ent, wpos.x, wpos.y)) && isEntityEditable(ent));
+        const hit = [...cad.entities].reverse().find(ent => hitTestEntity(ent, wpos.x, wpos.y) && isEntityEditable(ent));
         if (hit) {
           if (cad.commandStep === 0) {
             cad.commandData.e1 = hit;
-            cad.commandData.p1 = cur;
+            cad.commandData.p1 = wpos;
             cad.commandStep = 1;
             logConsole(`CHAMFER: First entity selected (${hit.type}). Select second entity:`, 'prompt-text');
             setPromptText('CHAMFER Select second entity:', [{ label: 'Cancel (Esc)', callback: () => cancelCurrentTool() }]);
           } else if (cad.commandStep === 1) {
             const d1 = (cad.settings.chamferDist1 !== undefined) ? cad.settings.chamferDist1 : 10;
             const d2 = (cad.settings.chamferDist2 !== undefined) ? cad.settings.chamferDist2 : 10;
-            const res = chamferEntities(cad.commandData.e1, cad.commandData.p1, hit, cur, d1, d2);
-            if (res) {
-              recordState('Chamfer');
-              if (res.added && res.added.length > 0) {
-                cad.entities.push(...res.added);
-              }
+            if (applyChamfer(cad.commandData.e1,cad.commandData.p1,hit,wpos,d1,d2)) {
               logConsole(`CHAMFER: Chamfered corner with distances ${d1}, ${d2}.`, 'success');
               cancelCurrentTool();
             } else {
-              logConsole('CHAMFER: Entities could not be chamfered (must be non-parallel lines).', 'error');
+              logConsole('CHAMFER: Pick two lines or adjacent straight sides of one outline. Both distances must fit.', 'error');
               cancelCurrentTool();
             }
           }
@@ -1571,10 +1497,7 @@ setRedrawHandler(requestRedraw);
               {
                 label: 'Break at Point (@)',
                 callback: () => {
-                  const res = breakEntity(cad.commandData.target, cad.commandData.p1, cad.commandData.p1);
-                  if (res) {
-                    recordState('Break');
-                    if (res.added) cad.entities.push(...res.added);
+                  if (applyBreak(cad.commandData.target,cad.commandData.p1,cad.commandData.p1)) {
                     logConsole('BREAK: Entity broken at point.', 'success');
                   }
                   cancelCurrentTool();
@@ -1588,15 +1511,7 @@ setRedrawHandler(requestRedraw);
           const ent = cad.commandData.target || cad.commandData.entity;
           const p1 = cad.commandData.p1;
           const p2 = cur;
-          const res = breakEntity(ent, p1, p2);
-          if (res) {
-            recordState('Break');
-            if (res.removedId) {
-              cad.entities = cad.entities.filter(e => e.id !== res.removedId);
-            }
-            if (res.added && res.added.length > 0) {
-              cad.entities.push(...res.added);
-            }
+          if (applyBreak(ent,p1,p2)) {
             logConsole('BREAK: Object broken between points.', 'success');
           }
           cancelCurrentTool();
@@ -1611,8 +1526,7 @@ setRedrawHandler(requestRedraw);
         if (hit) {
           const mode = (cad.commandData && cad.commandData.mode) || 'delta';
           const val = (cad.commandData && cad.commandData.val !== undefined) ? cad.commandData.val : 10;
-          recordState('Lengthen');
-          const ok = lengthenEntity(hit, cur, mode, val);
+          const ok = applyLengthen(hit,wpos,mode,val);
           if (ok) {
             logConsole(`LENGTHEN: Changed line length (mode: ${mode}, val: ${val}). Select next line or press Enter/Esc to finish:`, 'success');
           } else {
@@ -1692,34 +1606,6 @@ setRedrawHandler(requestRedraw);
             },
             { label: 'Cancel (Esc)', callback: () => cancelCurrentTool() }
           ]);
-        }
-        requestRedraw();
-        return;
-      }
-
-      // Ellipse Tool (EL / ELLIPSE)
-      if (cad.tool === 'ellipse') {
-        if (cad.commandStep === 0) {
-          cad.commandData.center = cur;
-          cad.commandStep = 1;
-          logConsole('ELLIPSE: Center point set. Specify endpoint of major axis:', 'prompt-text');
-        } else if (cad.commandStep === 1) {
-          cad.commandData.majorEnd = cur;
-          cad.commandStep = 2;
-          logConsole('ELLIPSE: Major axis endpoint set. Specify distance to minor axis:', 'prompt-text');
-        } else if (cad.commandStep === 2) {
-          const c = cad.commandData.center;
-          const m = cad.commandData.majorEnd;
-          const r1 = Math.hypot(m.x - c.x, m.y - c.y);
-          const rot = Math.atan2(m.y - c.y, m.x - c.x);
-          const r2 = Math.max(0.1, pointToSegmentDistance(cur.x, cur.y, c.x, c.y, m.x, m.y) || Math.hypot(cur.x - c.x, cur.y - c.y) * 0.5);
-          recordState('Ellipse');
-          const ent = createEllipse(c.x, c.y, r1, r2, rot, 0, Math.PI * 2, cad.activeLayerId);
-          cad.entities.push(ent);
-          cad.selectedIds.clear();
-          cad.selectedIds.add(ent.id);
-          logConsole(`ELLIPSE: Created ellipse (rx: ${r1.toFixed(2)}, ry: ${r2.toFixed(2)}).`, 'success');
-          cancelCurrentTool();
         }
         requestRedraw();
         return;
@@ -1880,9 +1766,13 @@ setRedrawHandler(requestRedraw);
       // Arc Length Dimension (DAR / DIMARC)
       if (cad.tool === 'dimarc') {
         if (cad.commandStep === 0) {
-          const hit = [...cad.entities].reverse().find(e => e.type === 'arc' && hitTestEntity(e, cur.x, cur.y));
-          if (hit && hit.type === 'arc') {
-            cad.commandData.arc = hit;
+          const hit = [...cad.entities].reverse().find(e => {
+            const layer=getLayer(e.layer);
+            return layer?.visible && !layer.frozen && (e.type==='arc'||e.type==='polyline') && hitTestEntity(e,wpos.x,wpos.y);
+          });
+          const arc = hit?.type==='polyline' ? nearestPathEdge(hit,wpos)?.arc : hit;
+          if (arc) {
+            cad.commandData.arc = arc;
             cad.commandStep = 1;
             logConsole('DIMARC: Arc selected. Specify arc length dimension line location:', 'prompt-text');
           } else {
@@ -1891,7 +1781,7 @@ setRedrawHandler(requestRedraw);
         } else if (cad.commandStep === 1) {
           const a = cad.commandData.arc;
           const arcR = Math.hypot(cur.x - a.cx, cur.y - a.cy) || (a.r + 15);
-          const offsetR = Math.abs(arcR - a.r) || 15;
+          const offsetR = arcR - a.r;
           recordState('Arc Length Dimension');
           const dar = createArcLengthDimension(a.cx, a.cy, a.r, a.startAngle, a.endAngle, a.ccw ?? true, offsetR, 'layer_dims');
           cad.entities.push(dar);
@@ -1972,17 +1862,20 @@ setRedrawHandler(requestRedraw);
 
       // Divide Curve (DIV / DIVIDE)
       if (cad.tool === 'divide') {
-        const hit = [...cad.entities].reverse().find(e => hitTestEntity(e, cur.x, cur.y));
+        const hit = [...cad.entities].reverse().find(e => {
+          const layer=getLayer(e.layer);
+          return layer?.visible && !layer.frozen && hitTestEntity(e,wpos.x,wpos.y);
+        });
         if (hit) {
           const nStr = prompt('Enter number of segments <4>:', '4');
-          const n = parseInt(nStr || '4', 10);
+          const n = Number(nStr);
           if (n > 1) {
             const pts = divideEntity(hit, n);
             if (pts.length > 0) {
               recordState('Divide');
               cad.entities.push(...pts);
               logConsole(`DIVIDE: Placed ${pts.length} point markers along ${hit.type}.`, 'success');
-            }
+            } else logConsole('No markers placed. Check the curve and spacing. Limit 10,000 markers.', 'warning');
           }
           cancelCurrentTool();
         }
@@ -1992,17 +1885,20 @@ setRedrawHandler(requestRedraw);
 
       // Measure Curve (ME / MEASURE)
       if (cad.tool === 'measure') {
-        const hit = [...cad.entities].reverse().find(e => hitTestEntity(e, cur.x, cur.y));
+        const hit = [...cad.entities].reverse().find(e => {
+          const layer=getLayer(e.layer);
+          return layer?.visible && !layer.frozen && hitTestEntity(e,wpos.x,wpos.y);
+        });
         if (hit) {
           const lenStr = prompt('Enter segment length <20>:', '20');
-          const l = parseFloat(lenStr || '20');
+          const l = Number(lenStr);
           if (l > 0) {
-            const pts = measureEntity(hit, l);
+            const pts = measureEntity(hit, l, wpos);
             if (pts.length > 0) {
               recordState('Measure');
               cad.entities.push(...pts);
               logConsole(`MEASURE: Placed ${pts.length} point markers along ${hit.type} at ${l} intervals.`, 'success');
-            }
+            } else logConsole('No markers placed. Check the curve and spacing. Limit 10,000 markers.', 'warning');
           }
           cancelCurrentTool();
         }

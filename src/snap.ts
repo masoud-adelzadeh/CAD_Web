@@ -1,4 +1,4 @@
-import {pathEdges} from './polyline-geometry';
+import {pathEdges, signedSweep, arcContains} from './polyline-geometry';
 import {expandBlockGeometry} from './drafting-geometry';
 // --- OSNAP Object Snap & OTRACK Engine ---
 import { SnapPoint, Point } from './types';
@@ -173,9 +173,14 @@ import { getDimensionGeometry, getHatchPolygon, tessellateSpline } from './entit
             const pEnd = { x: e.cx + e.r * Math.cos(e.endAngle), y: e.cy + e.r * Math.sin(e.endAngle) };
             checkSnap(pStart, 'endpoint', 'Endpoint');
             checkSnap(pEnd, 'endpoint', 'Endpoint');
-            const midA = (e.startAngle + e.endAngle) / 2;
+            const sweep = signedSweep(e);
+            const midA = e.startAngle + sweep / 2;
             checkSnap({ x: e.cx + e.r * Math.cos(midA), y: e.cy + e.r * Math.sin(midA) }, 'midpoint', 'Midpoint');
-            circles.push({ cx: e.cx, cy: e.cy, r: e.r });
+            const arc = { ...e, sweep };
+            for (const a of [0, Math.PI/2, Math.PI, 3*Math.PI/2]) {
+              if (arcContains(arc, a)) checkSnap({x:e.cx+e.r*Math.cos(a), y:e.cy+e.r*Math.sin(a)}, 'quadrant', 'Quadrant');
+            }
+            circles.push(arc);
           }
         } else if (e.type === 'dimension') {
           checkSnap({ x: e.x1, y: e.y1 }, 'node', 'Node');
@@ -186,7 +191,7 @@ import { getDimensionGeometry, getHatchPolygon, tessellateSpline } from './entit
           checkSnap({ x: e.x, y: e.y }, 'node', 'Node');
         } else if (e.type === 'ellipse') {
           checkSnap({ x: e.cx, y: e.cy }, 'center', 'Center');
-          const rad = (e.rotation || 0) * Math.PI / 180;
+          const rad = e.rotation || 0;
           const cos = Math.cos(rad), sin = Math.sin(rad);
           const quads = [
             { x: e.cx + e.rx * cos, y: e.cy + e.rx * sin },
@@ -236,23 +241,28 @@ import { getDimensionGeometry, getHatchPolygon, tessellateSpline } from './entit
         }
       });
 
-      // Intersections between entities near cursor
+      const onCurve = (c, pt) => c.type !== 'arc' || arcContains(c, Math.atan2(pt.y-c.cy, pt.x-c.cx));
+      // Only intersect objects that pass through the cursor aperture.
+      // Keep the full lists for other snap modes.
+
       if (isModeActive('intersection')) {
-        for (let i = 0; i < segs.length; i++) {
-          for (let j = i + 1; j < segs.length; j++) {
-            if (segs[i].ent && segs[j].ent && segs[i].ent === segs[j].ent) continue;
-            const inter = lineLineIntersection(segs[i].x1, segs[i].y1, segs[i].x2, segs[i].y2, segs[j].x1, segs[j].y1, segs[j].x2, segs[j].y2);
+        const lines = segs.filter(s => pointToSegmentDistance(wx,wy,s.x1,s.y1,s.x2,s.y2) <= snapRadius);
+        const rounds = circles.filter(c => Math.abs(dist(wx,wy,c.cx,c.cy)-c.r) <= snapRadius);
+        for (let i = 0; i < lines.length; i++) {
+          for (let j = i + 1; j < lines.length; j++) {
+            if (lines[i].ent && lines[j].ent && lines[i].ent === lines[j].ent) continue;
+            const inter = lineLineIntersection(lines[i].x1, lines[i].y1, lines[i].x2, lines[i].y2, lines[j].x1, lines[j].y1, lines[j].x2, lines[j].y2);
             if (inter) checkSnap(inter, 'intersection', 'Intersection');
           }
-          for (let c of circles) {
-            const inters = lineCircleIntersections(segs[i].x1, segs[i].y1, segs[i].x2, segs[i].y2, c.cx, c.cy, c.r);
-            inters.forEach(pt => checkSnap(pt, 'intersection', 'Intersection'));
+          for (let c of rounds) {
+            const inters = lineCircleIntersections(lines[i].x1, lines[i].y1, lines[i].x2, lines[i].y2, c.cx, c.cy, c.r);
+            inters.filter(pt => onCurve(c, pt)).forEach(pt => checkSnap(pt, 'intersection', 'Intersection'));
           }
         }
-        for (let i = 0; i < circles.length; i++) {
-          for (let j = i + 1; j < circles.length; j++) {
-            const inters = circleCircleIntersections(circles[i].cx, circles[i].cy, circles[i].r, circles[j].cx, circles[j].cy, circles[j].r);
-            inters.forEach(pt => checkSnap(pt, 'intersection', 'Intersection'));
+        for (let i = 0; i < rounds.length; i++) {
+          for (let j = i + 1; j < rounds.length; j++) {
+            const inters = circleCircleIntersections(rounds[i].cx, rounds[i].cy, rounds[i].r, rounds[j].cx, rounds[j].cy, rounds[j].r);
+            inters.filter(pt => onCurve(rounds[i], pt) && onCurve(rounds[j], pt)).forEach(pt => checkSnap(pt, 'intersection', 'Intersection'));
           }
         }
       }
@@ -267,14 +277,25 @@ import { getDimensionGeometry, getHatchPolygon, tessellateSpline } from './entit
       if (activeBase) {
         if (isModeActive('perpendicular')) {
           segs.forEach(s => {
+            const dx = s.x2-s.x1, dy = s.y2-s.y1;
+            const t = ((activeBase.x-s.x1)*dx + (activeBase.y-s.y1)*dy)/(dx*dx+dy*dy);
+            if (!(t >= 0 && t <= 1)) return;
             const perp = projectPointOntoSegment(activeBase.x, activeBase.y, s.x1, s.y1, s.x2, s.y2);
             if (perp) checkSnap(perp, 'perpendicular', 'Perpendicular');
           });
+          for (const c of circles) {
+            const dx = activeBase.x-c.cx, dy = activeBase.y-c.cy, length = Math.hypot(dx,dy);
+            if (!length) continue;
+            for (const k of [c.r/length, -c.r/length]) {
+              const foot = {x:c.cx+dx*k, y:c.cy+dy*k};
+              if (onCurve(c,foot)) checkSnap(foot,'perpendicular','Perpendicular');
+            }
+          }
         }
         if (isModeActive('tangent')) {
           circles.forEach(c => {
             const tans = circleTangentsFromPoint(activeBase.x, activeBase.y, c.cx, c.cy, c.r);
-            tans.forEach(t => checkSnap(t, 'tangent', 'Tangent'));
+            tans.filter(t => onCurve(c,t)).forEach(t => checkSnap(t, 'tangent', 'Tangent'));
           });
         }
       }
@@ -288,7 +309,10 @@ import { getDimensionGeometry, getHatchPolygon, tessellateSpline } from './entit
         circles.forEach(c => {
           const ang = Math.atan2(wy - c.cy, wx - c.cx);
           const pt = { x: c.cx + c.r * Math.cos(ang), y: c.cy + c.r * Math.sin(ang) };
-          checkNearest(pt);
+          if (onCurve(c,pt)) checkNearest(pt);
+          else for (const a of [c.startAngle,c.endAngle]) {
+            checkNearest({x:c.cx+c.r*Math.cos(a), y:c.cy+c.r*Math.sin(a)});
+          }
         });
       }
 

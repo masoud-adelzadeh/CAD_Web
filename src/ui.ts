@@ -1,3 +1,4 @@
+import {signedSweep, pathMetrics} from './polyline-geometry';
 import {openDimensionStyle,closeDimensionStyle,applyDimensionStyle} from './dimension-style';
 import {expandBlockGeometry,scaleEntityUnits,scaleAnnotationStyle} from './drafting-geometry';
 // --- UI Subsystems: Toolbars, Properties, Layers, Tooltips, Styles, Modals & CleanScreen ---
@@ -190,6 +191,7 @@ import { cancelCurrentTool, updateToolbarActiveState } from './commands';
 
     // --- Selection UI & Comprehensive Properties Inspector ---
     function updateSelectionUI(autoSwitchTab = true) {
+      document.getElementById('catalogProvenance')?.remove();
       const countEl = document.getElementById('selectionCount');
       if (countEl) countEl.textContent = `${cad.selectedIds.size} selected`;
 
@@ -232,6 +234,15 @@ import { cancelCurrentTool, updateToolbarActiveState } from './commands';
       }
 
       const first = selectedEntities[0];
+      const catalog = (first as any).catalog;
+      if (catalog && props) {
+        const info = document.createElement('section'); info.id = 'catalogProvenance';
+        const title = document.createElement('h4'); title.textContent = 'Catalog component'; info.append(title);
+        for (const [label, value] of [['Manufacturer',catalog.manufacturer],['Part',catalog.partNumber],['Revision',catalog.revision],['Reference',catalog.productUrl],['Engineering',catalog.engineeringVerification],['Geometry SHA-256',catalog.geometryHash]]) {
+          const row=document.createElement('p');row.textContent=label+': '+String(value||'Unspecified');info.append(row);
+        }
+        props.append(info);
+      }
       const count = selectedEntities.length;
 
       // Header title & badge
@@ -596,7 +607,7 @@ import { cancelCurrentTool, updateToolbarActiveState } from './commands';
           addField(geomGrid, 'Radius', inR);
           addField(geomGrid, 'Start Angle (\u00B0)', inStart);
           addField(geomGrid, 'End Angle (\u00B0)', inEnd);
-          addDisplayField(geomGrid, 'Arc Length', (Math.abs(first.endAngle - first.startAngle) * first.r).toFixed(2));
+          addDisplayField(geomGrid, 'Arc Length', (Math.abs(signedSweep(first)) * first.r).toFixed(2));
 
         } else if (first.type === 'rectangle') {
           // Rectangle Geometry: Corner X, Corner Y, Width, Height, Area, Perimeter
@@ -626,14 +637,9 @@ import { cancelCurrentTool, updateToolbarActiveState } from './commands';
           };
           addField(geomGrid, 'Closed', chkClosed);
 
-          let totalLen = 0;
-          for (let i = 0; i < first.points.length - 1; i++) {
-            totalLen += dist(first.points[i].x, first.points[i].y, first.points[i+1].x, first.points[i+1].y);
-          }
-          if (first.closed && first.points.length > 2) {
-            totalLen += dist(first.points[first.points.length-1].x, first.points[first.points.length-1].y, first.points[0].x, first.points[0].y);
-          }
-          addDisplayField(geomGrid, 'Total Length', totalLen.toFixed(2));
+          const metrics = pathMetrics(first);
+          addDisplayField(geomGrid, 'Total Length', metrics.length.toFixed(2));
+          if (first.closed) addDisplayField(geomGrid, 'Area', metrics.area.toFixed(2));
 
         } else if (first.type === 'text') {
           // Text Geometry: Contents, Pos X, Pos Y, Height, Rotation
@@ -741,6 +747,17 @@ import { cancelCurrentTool, updateToolbarActiveState } from './commands';
             addField(geomGrid, first.dimType === 'radial' ? 'Radius (R)' : 'Radius', inR);
             if (first.dimType === 'diameter') {
               addDisplayField(geomGrid, 'Diameter (\u00D8)', formatDimensionValue(first.r * 2, first, '\u00D8'));
+            }
+          } else if (['angular','arclength','ordinate'].includes(first.dimType)) {
+            const label=first.dimType==='angular'?'Angular':first.dimType==='arclength'?'Arc length':'Ordinate';
+            addDisplayField(geomGrid,'Type',label);
+            if (first.dimType==='arclength') {
+              addField(geomGrid,'Offset Dist',makeNumInput(first.offsetDist??15,'any',value=>{
+                if (first.r+value<=0) { updateSelectionUI(false); return; }
+                recordState('Modify Property: Arc dimension offset');
+                first.offsetDist=value;
+                requestRedraw();updateSelectionUI(false);
+              }));
             }
           } else {
             // Dimension Type Switcher: Aligned vs Linear (Horizontal / Vertical)
@@ -918,7 +935,14 @@ import { cancelCurrentTool, updateToolbarActiveState } from './commands';
           addField(geomGrid, 'Text Height', inDimTh);
 
           const geom = getDimensionGeometry(first);
-          if (geom) {
+          if (first.dimType==='arclength') {
+            addDisplayField(geomGrid,'Measurement',formatDimensionValue(first.r*Math.abs(signedSweep(first)),first,'⌒'));
+          } else if (first.dimType==='angular') {
+            addDisplayField(geomGrid,'Measurement',(Math.abs(signedSweep(first))*180/Math.PI).toFixed(1)+'°');
+          } else if (first.dimType==='ordinate') {
+            const y=first.ordinateAxis==='y';
+            addDisplayField(geomGrid,'Measurement',formatDimensionValue(y?first.y1:first.x1,first,y?'Y=':'X='));
+          } else if (geom) {
             addDisplayField(geomGrid, 'Measurement', formatDimensionValue(geom.measuredLength, first));
           } else if (first.dimType === 'radial') {
             addDisplayField(geomGrid, 'Measurement', formatDimensionValue(first.r, first, 'R'));
@@ -1121,7 +1145,7 @@ import { cancelCurrentTool, updateToolbarActiveState } from './commands';
         'line': { title: 'Line', badge: 'L', desc: 'Drafts continuous straight line segments. Enter points or type direct distance along locked axis in Ortho mode.', hint: 'In Ortho (F8), type distance (e.g. 120) and press Enter.' },
         'polyline': { title: 'Polyline', badge: 'PL', desc: 'Creates a connected chain of line segments treated as a single entity.', hint: 'Press Enter to finish, or type C to close.' },
         'rectangle': { title: 'Rectangle', badge: 'REC', desc: 'Creates a 2-point orthogonal rectangular polygon.', hint: 'Click first corner, then click diagonal opposite corner.' },
-        'circle': { title: 'Circle', badge: 'C', desc: 'Creates a circle by specifying center point and radius.', hint: 'Click center, then click circumference or type radius.' },
+        'circle': { title: 'Circle', badge: 'C', desc: 'Creates a circle by specifying center point and radius.', hint: 'Pick the center, then enter a radius or type D for diameter.' },
         'arc': { title: '3-Point Arc', badge: 'A', desc: 'Draws a circular arc passing through 3 specified points.', hint: 'Click Start, Mid/Pass-through, and End point.' },
         'hatch': { title: 'Hatch Pattern', badge: 'H / BHATCH', desc: 'Fills enclosed boundaries with technical cross-hatch patterns. Click inside closed regions to hatch additively.', hint: 'Click inside closed areas to additively hatch, or select boundary objects. Press Enter/Space/Right-click to finish.' },
         'offset': { title: 'Offset', badge: 'O', desc: 'Creates concentric circles, parallel lines, and parallel curves.', hint: 'Specify distance, pick object, then click the side to offset.' },

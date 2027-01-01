@@ -103,6 +103,15 @@ export function reverseVertices(points: Vertex[], closed = false) {
   return [...points].reverse().map((p, i, a) => ({ ...p, bulge: i < a.length - 1 ? -(points[points.length - 2 - i].bulge || 0) : (closed ? -(points[points.length - 1].bulge || 0) : 0) }));
 }
 export function joinPaths(entities: any[], allowRectangle = false) {
+  entities = entities.map(e => {
+    if (e.type !== 'arc') return e;
+    const sweep = signedSweep(e);
+    if (!(e.r>0) || Math.abs(sweep)<1e-10 || Math.abs(sweep)>=tau-1e-10) return e;
+    const at = (a:number) => ({x:e.cx+e.r*Math.cos(a),y:e.cy+e.r*Math.sin(a)});
+    return {type:'polyline',closed:false,points:[
+      {...at(e.startAngle),bulge:Math.tan(sweep/4)},at(e.endAngle)
+    ]};
+  });
   if (entities.length < 2 || entities.some(e => !['line', 'polyline', ...(allowRectangle ? ['rectangle'] : [])].includes(e.type))) return null;
   // A closed boundary has no free endpoint. Never cut it open or discard its closing edge.
   if (!allowRectangle && entities.some(e => e.type === 'rectangle' || e.closed)) return null;
@@ -183,4 +192,70 @@ export function pathMetrics(e: any) {
     } else length += distance(edge.a, edge.b);
   }
   return { area: Math.abs(area), length };
+}
+
+// Endpoint angles can straddle zero or be normalized by a block transform.
+export function signedSweep(arc: {startAngle:number; endAngle:number; ccw?:boolean}) {
+  const sign = arc.ccw === false ? -1 : 1;
+  const raw = sign * (arc.endAngle - arc.startAngle);
+  return sign * (Math.abs(raw) >= tau - 1e-10 ? tau : ((raw % tau) + tau) % tau);
+}
+export function arcMidAngle(arc: Parameters<typeof signedSweep>[0]) {
+  return arc.startAngle + signedSweep(arc) / 2;
+}
+export function pointAlongEdge(edge:ReturnType<typeof pathEdges>[number],t:number):Point {
+  const {a,b,arc}=edge;
+  if (!arc) return {x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)};
+  const angle=arc.startAngle+arc.sweep*t;
+  return {x:arc.cx+arc.r*Math.cos(angle),y:arc.cy+arc.r*Math.sin(angle)};
+}
+export function edgeMidpoint(edge: ReturnType<typeof pathEdges>[number]) {
+  return pointAlongEdge(edge,0.5);
+}
+
+// Parallel curves for tangent fillets. Keep the arc centers and signed bulges.
+// Sharp line-line corners use a miter. Reject topology changes before committing.
+export function offsetFilletedPath(e: {points:Vertex[]; closed?:boolean}, amount:number, side:Point): Vertex[] | null {
+  const edges = pathEdges(e);
+  if (!edges.length || !(amount>0) || !Number.isFinite(amount)) return null;
+  const eps = 1e-9;
+  const normal = (edge:typeof edges[number], p:Point) => {
+    const {a,b,arc} = edge;
+    if (arc) {
+      const k = -Math.sign(arc.sweep)/arc.r;
+      return {x:(p.x-arc.cx)*k, y:(p.y-arc.cy)*k};
+    }
+    const len = distance(a,b);
+    return {x:(a.y-b.y)/len, y:(b.x-a.x)/len};
+  };
+  let nearest = Infinity, projection = 0;
+  for (const edge of edges) {
+    if (distance(edge.a,edge.b)<=eps) return null;
+    const p = nearestOnEdge(edge,side), d = distance(p,side), n = normal(edge,p);
+    const dot = n.x*(side.x-p.x)+n.y*(side.y-p.y);
+    if (d<nearest-eps || (Math.abs(d-nearest)<=eps && Math.abs(dot)>Math.abs(projection))) {
+      nearest=d; projection=dot;
+    }
+  }
+  if (Math.abs(projection)<eps) return null;
+  const offset = Math.sign(projection)*amount;
+  const points: Vertex[] = [];
+  let totalTurn = 0;
+  for (let i=0; i<e.points.length; i++) {
+    const p = e.points[i], prev = edges[i-1] ?? (e.closed ? edges.at(-1) : undefined), next = edges[i];
+    const u = normal(prev ?? next,p), v = normal(next ?? prev,p);
+    const dot = u.x*v.x+u.y*v.y, cross = u.x*v.y-u.y*v.x;
+    if (dot < -0.96875) return null;
+    if ((prev?.arc || next?.arc) && Math.abs(cross)>eps) return null;
+    if (next?.arc && next.arc.r - Math.sign(next.arc.sweep)*offset <= eps) return null;
+    totalTurn += Math.abs(Math.atan2(cross,dot)) + Math.abs(next?.arc?.sweep ?? 0);
+    const k = offset/(1+dot);
+    points.push({...p, x:p.x+k*(u.x+v.x), y:p.y+k*(u.y+v.y)});
+  }
+  if (e.closed && Math.abs(totalTurn-tau)>1e-7) return null;
+  for (const {a,b,index} of edges) {
+    const p = points[index], q = points[(index+1)%points.length];
+    if (!((q.x-p.x)*(b.x-a.x)+(q.y-p.y)*(b.y-a.y)>eps*distance(a,b))) return null;
+  }
+  return points;
 }

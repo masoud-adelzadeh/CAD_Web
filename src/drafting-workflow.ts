@@ -1,6 +1,7 @@
+import {BlockInsertionService} from './catalog/insertion';
 import { cad as state, recordState, uid, initialLayers, requestRedraw, isEntityEditable } from './state';
-import { worldToScreen, parseCoordinateInput } from './geometry';
-import { getEntityBounds, renderEntity, hitTestEntity, offsetEntity } from './entities';
+import { worldToScreen, parseCoordinateInput, solve3PointArc } from './geometry';
+import { getEntityBounds, renderEntity, hitTestEntity, offsetEntity, createArc, createEllipse, createCircle } from './entities';
 import { scaleEntityUnits, translateDrawingEntity, unitMM, expandBlockGeometry } from './drafting-geometry';
 const cad: any = state;
 const clone = <T>(v: T): T => v === undefined ? v : JSON.parse(JSON.stringify(v));
@@ -154,9 +155,75 @@ function placePaste(point: any, original = false) {
   g().cadAutosave?.changed();
 }
 
+// Mouse, OSNAP and exact keyboard input share the same construction steps.
+function curvePoint(p: {x:number;y:number}, radius?:number) {
+  const d = cad.commandData, tool = cad.tool;
+  const prompt = (message:string) => { tell(message); requestRedraw(); return true; };
+  if (![p.x,p.y].every(Number.isFinite)) return prompt('Enter finite coordinates.');
+  const commit = (name:string, entity:any) => {
+    recordState(name);
+    cad.entities.push(entity);
+    cad.lastPoint = p;
+    finish();
+    g().cadAutosave?.changed();
+    return true;
+  };
+  if (!cad.commandStep) {
+    if (tool==='arc') d.p1=p;
+    else d.center=p;
+    cad.commandStep=1;
+    cad.lastPoint=p;
+    return prompt(tool==='arc' ? 'ARC: Specify a point on the arc.' :
+      tool==='ellipse' ? 'ELLIPSE: Specify the first axis endpoint.' : 'CIRCLE: Specify radius or [Diameter (D)].');
+  }
+  if (tool==='arc') {
+    if (cad.commandStep===1) {
+      if (p.x===d.p1.x && p.y===d.p1.y) return prompt('ARC: Choose a distinct second point.');
+      d.p2=p;
+      cad.lastPoint=p;
+      cad.commandStep=2;
+      return prompt('ARC: Specify endpoint.');
+    }
+    const arc=solve3PointArc(d.p1,d.p2,p);
+    if (!arc) return prompt('ARC: Points must be distinct and non-collinear. Choose another endpoint.');
+    return commit('Arc',createArc(arc.cx,arc.cy,arc.r,arc.startAngle,arc.endAngle,arc.ccw));
+  }
+  const c=d.center;
+  if (tool==='circle') {
+    const r=(radius ?? Math.hypot(p.x-c.x,p.y-c.y))/(d.diameter?2:1);
+    if (!(r>0 && Number.isFinite(r))) return prompt('CIRCLE: Enter a positive distance.');
+    return commit('Circle',createCircle(c.x,c.y,r));
+  }
+  if (cad.commandStep===1) {
+    if (Math.hypot(p.x-c.x,p.y-c.y)<0.001) return prompt('ELLIPSE: Minimum radius is 0.001.');
+    d.majorEnd=p;
+    cad.commandStep=2;
+    cad.lastPoint=p;
+    return prompt('ELLIPSE: Specify second radius or pick a point.');
+  }
+  const m=d.majorEnd, angle=Math.atan2(m.y-c.y,m.x-c.x);
+  const rx=Math.hypot(m.x-c.x,m.y-c.y);
+  const ry=radius ?? Math.abs((p.y-c.y)*Math.cos(angle)-(p.x-c.x)*Math.sin(angle));
+  if (!(ry>=0.001 && Number.isFinite(rx+ry))) return prompt('ELLIPSE: Minimum radius is 0.001.');
+  return commit('Ellipse',createEllipse(c.x,c.y,rx,ry,angle));
+}
+
 export function handleWorkflowCommand(raw: string): boolean {
   const u = raw.trim().toUpperCase();
-  if (cad.tool === 'pasteclip' || cad.tool === 'copybase' || cad.tool === 'zoomwindow' || cad.tool === 'zoom') {
+  if (['ellipse','arc','circle'].includes(cad.tool)) {
+    const d=cad.commandData;
+    if (cad.tool==='circle' && d.center && ['D','DIAMETER','R','RADIUS'].includes(u)) {
+      d.diameter=u.startsWith('D');
+      tell(d.diameter ? 'CIRCLE: Specify diameter.' : 'CIRCLE: Specify radius.');
+      requestRedraw();
+      return true;
+    }
+    if ((cad.tool==='circle' && d.center || cad.tool==='ellipse' && d.majorEnd)
+        && u && Number.isFinite(Number(u))) return curvePoint(d.center,Number(u));
+    const p=parseCoordinateInput(raw,d.p2 || d.p1 || d.majorEnd || d.center);
+    if (p) return curvePoint(p);
+  }
+  if (cad.tool === 'cataloginsert' || cad.tool === 'pasteclip' || cad.tool === 'copybase' || cad.tool === 'zoomwindow' || cad.tool === 'zoom') {
     const p = parseCoordinateInput(raw, cad.commandData.p1);
     if (p) {
       handleWorkflowPoint(p);
@@ -202,6 +269,8 @@ export function handleWorkflowCommand(raw: string): boolean {
   return false;
 }
 export function handleWorkflowPoint(p: any, rawPoint = p): boolean {
+  if (['ellipse','arc','circle'].includes(cad.tool)) return curvePoint(p);
+  if (BlockInsertionService.place(p)) return true;
   if (cad.tool === 'copybase') {
     copySelection(p);
     finish();
@@ -267,6 +336,7 @@ export function handleWorkflowPoint(p: any, rawPoint = p): boolean {
   return false;
 }
 export function renderWorkflowPreview(ctx: CanvasRenderingContext2D) {
+  BlockInsertionService.preview(ctx);
   const rawPoint = { x: cad.mouse.worldX, y: cad.mouse.worldY };
   const p = cad.tool==='zoomwindow'||cad.tool==='zoom' ? rawPoint : cad.activeSnap || cad.activeTrackingSnap || rawPoint;
   if (cad.tool === 'pasteclip' && cad.commandData.payload) {

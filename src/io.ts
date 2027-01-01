@@ -27,6 +27,20 @@ import {
 } from './entities';
 import { updateStatusBarUnits, zoomExtents, logConsole } from './ui';
 
+    // DXF encodes a major-axis vector and a ratio <= 1. Native angles are radians.
+    function ellipseDXF(e: any, layer: string) {
+      const angle = (e.rotation || 0) + (e.ry > e.rx ? Math.PI/2 : 0);
+      const major = Math.max(e.rx,e.ry), ratio = Math.min(e.rx,e.ry)/major;
+      return `0\nELLIPSE\n8\n${layer}\n10\n${e.cx}\n20\n${e.cy}\n30\n0.0\n11\n${major*Math.cos(angle)}\n21\n${major*Math.sin(angle)}\n31\n0.0\n40\n${ratio}\n41\n0.0\n42\n${Math.PI*2}\n`;
+    }
+
+    function readEllipse(ent: any, layer: string) {
+      const axis = ent.majorAxisEndPoint;
+      if (!ent.center || !axis || !(ent.axisRatio > 0)) return null;
+      const r = Math.hypot(axis.x,axis.y);
+      return createEllipse(ent.center.x,ent.center.y,r,r*ent.axisRatio,Math.atan2(axis.y,axis.x),layer);
+    }
+
     function exportDXF(triggerDownload: boolean = true): string {
       let insUnits = 0; // default unitless
       if (cad.settings.units === 'in') insUnits = 1;
@@ -54,6 +68,8 @@ import { updateStatusBarUnits, zoomExtents, logConsole } from './ui';
           }else if(sub.type==='polyline'||sub.type==='rectangle'){
             const pts=pathVertices(sub);dxf+=`0\nLWPOLYLINE\n8\n0\n90\n${pts.length}\n70\n${sub.closed||sub.type==='rectangle'?1:0}\n`;
             for(const p of pts)dxf+=`10\n${p.x}\n20\n${p.y}\n42\n${p.bulge||0}\n`;
+          } else if (sub.type === 'ellipse') {
+            dxf += ellipseDXF(sub,'0');
           }else if(sub.type==='arc'){
             dxf+=`0\nARC\n8\n0\n10\n${sub.cx}\n20\n${sub.cy}\n40\n${sub.r}\n50\n${(sub.ccw===false?sub.endAngle:sub.startAngle)*180/Math.PI}\n51\n${(sub.ccw===false?sub.startAngle:sub.endAngle)*180/Math.PI}\n`;
           }else if(sub.type==='text'){
@@ -84,13 +100,7 @@ import { updateStatusBarUnits, zoomExtents, logConsole } from './ui';
         } else if (e.type === 'ray') {
           dxf += `0\nRAY\n8\n${lName}\n10\n${e.x1}\n20\n${e.y1}\n30\n0.0\n11\n${e.x2 - e.x1}\n21\n${e.y2 - e.y1}\n31\n0.0\n`;
         } else if (e.type === 'ellipse') {
-          const rad = (e.rotation || 0) * Math.PI / 180;
-          const rx = e.rx || 10;
-          const ry = e.ry || 5;
-          const majorX = rx * Math.cos(rad);
-          const majorY = rx * Math.sin(rad);
-          const ratio = rx > 0 ? Math.min(1.0, ry / rx) : 1.0;
-          dxf += `0\nELLIPSE\n8\n${lName}\n10\n${e.cx}\n20\n${e.cy}\n30\n0.0\n11\n${majorX}\n21\n${majorY}\n31\n0.0\n40\n${ratio}\n41\n0.0\n42\n${(Math.PI * 2).toFixed(6)}\n`;
+          dxf += ellipseDXF(e,lName);
         } else if (e.type === 'spline') {
           const pts = e.points || [];
           dxf += `0\nSPLINE\n8\n${lName}\n70\n8\n71\n3\n74\n${pts.length}\n`;
@@ -210,6 +220,7 @@ import { updateStatusBarUnits, zoomExtents, logConsole } from './ui';
           if(e.type==='LINE'&&e.vertices?.length>=2)return createLine(e.vertices[0].x,e.vertices[0].y,e.vertices[1].x,e.vertices[1].y,layer);
           if(['LWPOLYLINE','POLYLINE'].includes(e.type)&&e.vertices)return createPolyline(e.vertices.map(p=>({x:p.x,y:p.y,bulge:p.bulge||0})),!!(e.shape||e.closed),layer);
           if(e.type==='CIRCLE')return createCircle(e.center.x,e.center.y,e.radius,layer);
+          if(e.type==='ELLIPSE')return readEllipse(e,layer);
           if(e.type==='ARC')return createArc(e.center.x,e.center.y,e.radius,e.startAngle,e.endAngle,true,layer);
           if(e.type==='TEXT')return createText(e.startPoint?.x||0,e.startPoint?.y||0,e.text,e.textHeight,e.rotation||0,layer);
           if(e.type==='INSERT'){const sx=e.xScale??1,sy=e.yScale??Math.abs(sx);return{...createInsert(e.name,e.position.x,e.position.y,Math.abs(sx),(e.rotation||0)+(sy<0?180:0),layer),mirrored:sx*sy<0};}
@@ -251,12 +262,8 @@ import { updateStatusBarUnits, zoomExtents, logConsole } from './ui';
             cad.entities.push(createPoint(pt.x, pt.y, layerId));
             count++;
           } else if (ent.type === 'ELLIPSE' && ent.center) {
-            const maj = ent.majorAxisEndPoint || { x: 10, y: 0 };
-            const rx = Math.hypot(maj.x, maj.y) || 10;
-            const ry = rx * (ent.axisRatio !== undefined ? ent.axisRatio : 0.5);
-            const rot = Math.atan2(maj.y, maj.x) * 180 / Math.PI;
-            cad.entities.push(createEllipse(ent.center.x, ent.center.y, rx, ry, rot, layerId));
-            count++;
+            const ellipse = readEllipse(ent,layerId);
+            if (ellipse) { cad.entities.push(ellipse); count++; }
           } else if (ent.type === 'SPLINE') {
             const pts = (ent.fitPoints && ent.fitPoints.length > 0) ? ent.fitPoints : (ent.controlPoints || ent.points || []);
             if (pts.length >= 2) {
@@ -576,7 +583,7 @@ import { updateStatusBarUnits, zoomExtents, logConsole } from './ui';
               }
               const rx = Math.hypot(mx, my) || 10;
               const ry = rx * ratio;
-              const rot = Math.atan2(my, mx) * 180 / Math.PI;
+              const rot = Math.atan2(my, mx);
               cad.entities.push(createEllipse(cx, cy, rx, ry, rot, layer));
               entitiesCount++;
             } else if (entType === 'SPLINE') {
@@ -698,6 +705,24 @@ import { updateStatusBarUnits, zoomExtents, logConsole } from './ui';
         const rect = createRectangle(x, y, w, h, layer);
         if (col && col !== 'none') rect.color = col;
         cad.entities.push(rect);
+        count++;
+      });
+
+      doc.querySelectorAll('ellipse').forEach(el => {
+        const [cx,cy,rx,ry] = ['cx','cy','rx','ry'].map(k=>Number(el.getAttribute(k)));
+        const transform = el.getAttribute('transform')?.trim();
+        let angle = 0;
+        if (transform) {
+          const match = /^rotate\(([^()]+)\)$/.exec(transform);
+          const args = match?.[1].trim().split(/[\s,]+/).map(Number);
+          if (!args || args.length!==3 || args[1]!==cx || args[2]!==cy) return;
+          angle = -args[0]*Math.PI/180;
+        }
+        if (![cx,cy,rx,ry,angle].every(Number.isFinite) || rx<=0 || ry<=0) return;
+        const ellipse = createEllipse(cx,-cy,rx,ry,angle,layer);
+        const col = el.getAttribute('stroke');
+        if (col && col!=='none') ellipse.color = col;
+        cad.entities.push(ellipse);
         count++;
       });
 
@@ -906,6 +931,9 @@ import { updateStatusBarUnits, zoomExtents, logConsole } from './ui';
           svg += `<line x1="${escapeSVG(e.x1)}" y1="${escapeSVG(-e.y1)}" x2="${escapeSVG(e.x2)}" y2="${escapeSVG(-e.y2)}" stroke="${escapeSVG(col)}" stroke-width="${escapeSVG(sw)}"${sda} />\n`;
         } else if (e.type === 'circle') {
           svg += `<circle cx="${escapeSVG(e.cx)}" cy="${escapeSVG(-e.cy)}" r="${escapeSVG(e.r)}" stroke="${escapeSVG(col)}" stroke-width="${escapeSVG(sw)}" fill="none"${sda} />\n`;
+        } else if (e.type === 'ellipse') {
+          const rotate = `rotate(${-(e.rotation||0)*180/Math.PI} ${e.cx} ${-e.cy})`;
+          svg += `<ellipse cx="${escapeSVG(e.cx)}" cy="${escapeSVG(-e.cy)}" rx="${escapeSVG(e.rx)}" ry="${escapeSVG(e.ry)}" transform="${escapeSVG(rotate)}" stroke="${escapeSVG(col)}" stroke-width="${escapeSVG(sw)}" fill="none"${sda} />\n`;
         } else if(e.type==='arc'){
           const a={x:e.cx+e.r*Math.cos(e.startAngle),y:e.cy+e.r*Math.sin(e.startAngle)},b={x:e.cx+e.r*Math.cos(e.endAngle),y:e.cy+e.r*Math.sin(e.endAngle)};
           const sweep=e.ccw===false?((e.startAngle-e.endAngle)%(2*Math.PI)+2*Math.PI)%(2*Math.PI):((e.endAngle-e.startAngle)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);

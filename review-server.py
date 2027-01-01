@@ -8,7 +8,7 @@ assert len(script)==1
 script_hash=base64.b64encode(hashlib.sha256(script[0]).digest()).decode()
 class Handler(SimpleHTTPRequestHandler):
  def end_headers(self):
-  self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'sha256-"+script_hash+"'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+  self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'sha256-"+script_hash+"'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src 'none'; connect-src https:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
   super().end_headers()
  def do_GET(self):
   if self.path=='/favicon.ico':

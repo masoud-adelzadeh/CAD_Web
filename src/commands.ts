@@ -1,3 +1,4 @@
+import {applyBreak} from './modify';
 import {pathMetrics} from './polyline-geometry';
 import {handleWorkflowCommand} from './drafting-workflow';
 // --- Unified Command Parser, CLI & Tool Engine ---
@@ -16,13 +17,10 @@ import {
   createLine,
   createPolyline,
   createRectangle,
-  createCircle,
-  createArc,
   createText,
   createDimension,
   createInsert,
   createHatch,
-  createEllipse,
   createSpline,
   createPolygon,
   createXLine,
@@ -38,16 +36,10 @@ import {
   explodeEntity,
   applyGripStretch,
   getEntityBounds,
-  trimEntity,
-  extendEntity,
-  filletEntities,
-  chamferEntities,
   arrayEntitiesRectangular,
   arrayEntitiesPolar,
   stretchEntities,
-  breakEntity,
   joinEntities,
-  lengthenEntity,
   matchProperties,
   alignEntities
 } from './entities';
@@ -1440,10 +1432,7 @@ import {
 
       // Break at first point input (@)
       if (cad.tool === 'break' && cad.commandStep === 1 && s === '@') {
-        const res = breakEntity(cad.commandData.target, cad.commandData.p1, cad.commandData.p1);
-        if (res) {
-          recordState('Break');
-          if (res.added) cad.entities.push(...res.added);
+        if (applyBreak(cad.commandData.target,cad.commandData.p1,cad.commandData.p1)) {
           logConsole('BREAK: Entity broken at point.', 'success');
           requestRedraw();
         }
@@ -1491,20 +1480,6 @@ import {
         logConsole(`AREA: Final Area = ${a.toFixed(4)} sq. ${cad.settings.units}, Perimeter = ${p.toFixed(4)} ${cad.settings.units}`, 'success');
         cancelCurrentTool();
         return true;
-      }
-
-      // 4. Circle Radius Input
-      if (numMatch && cad.tool === 'circle' && cad.commandStep === 1) {
-        const r = Math.abs(parseFloat(s));
-        const cp = cad.commandData.center;
-        if (cp && r > 0) {
-          recordState('Circle');
-          cad.entities.push(createCircle(cp.x, cp.y, r));
-          logConsole(`CIRCLE: Created circle with radius ${r.toFixed(2)} ${cad.settings.units}.`, 'success');
-          cancelCurrentTool();
-          requestRedraw();
-          return true;
-        }
       }
 
       // 5. Offset Distance Input
@@ -1666,22 +1641,6 @@ import {
             cancelCurrentTool(); logConsole('RECTANGLE: Created.', 'success');
           }
           requestRedraw(); return true;
-        }
-        if (cad.tool === 'circle') {
-          if (cad.commandStep === 0) {
-            cad.commandData.center = { x, y };
-            cad.commandStep = 1;
-            logConsole('CIRCLE: Specify radius:', 'prompt-text');
-          } else {
-            const c = cad.commandData.center;
-            const r = dist(c.x, c.y, x, y);
-            recordState('Circle');
-            cad.entities.push(createCircle(c.x, c.y, r));
-            logConsole(`CIRCLE: Created circle with radius ${r.toFixed(2)}.`, 'success');
-            cancelCurrentTool();
-          }
-          requestRedraw();
-          return true;
         }
         if (cad.tool === 'point') {
           recordState('Point');
@@ -1870,7 +1829,7 @@ import {
           promptText = 'Distance / Point:';
           hintText = '[Enter / Space]';
         } else if (cad.tool === 'circle') {
-          promptText = 'Radius:';
+          promptText = cad.commandData.diameter ? 'Diameter:' : 'Radius:';
           hintText = '[Enter / Space]';
         } else if (cad.tool === 'rotate') {
           promptText = 'Rotation Angle:';

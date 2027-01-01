@@ -249,3 +249,8 @@ $env:Path = "C:\Users\adelzadehm\nodejs;" + $env:Path; npx playwright test
 ## License
 
 This project is licensed under the Apache 2.0 License.
+
+
+## Online CAD Catalog Manager
+
+The CAD Library panel adds manufacturer registration, catalog browsing, compatible public-catalog search, isolated 2D preview and unit-aware block insertion. See [the implementation and capability report](CATALOG-MANAGER.md) for supported formats, source configuration, the catalog protocol, verification, hosting requirements and deferred features. Personal libraries, local-folder indexing, shared permissions and 3D are deferred.

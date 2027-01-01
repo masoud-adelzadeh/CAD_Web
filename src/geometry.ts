@@ -1,3 +1,4 @@
+import {pathEdges} from './polyline-geometry';
 // --- 2D Geometry & Math Engine ---
 import { Point, BBox } from './types';
 import { cad } from './state';
@@ -88,16 +89,13 @@ export function normalizeAngle(a: number): number {
 }
 
 export function solve3PointArc(p1: Point, p2: Point, p3: Point): { cx: number; cy: number; r: number; startAngle: number; endAngle: number; ccw: boolean } | null {
-  const D = 2 * (p1.x * (p2.y - p3.y) + p2.x * (p3.y - p1.y) + p3.x * (p1.y - p2.y));
-  if (Math.abs(D) < 1e-7) return null;
-
-  const p1Sq = p1.x * p1.x + p1.y * p1.y;
-  const p2Sq = p2.x * p2.x + p2.y * p2.y;
-  const p3Sq = p3.x * p3.x + p3.y * p3.y;
-
-  const cx = (p1Sq * (p2.y - p3.y) + p2Sq * (p3.y - p1.y) + p3Sq * (p1.y - p2.y)) / D;
-  const cy = (p1Sq * (p3.x - p2.x) + p2Sq * (p1.x - p3.x) + p3Sq * (p2.x - p1.x)) / D;
-  const r = Math.hypot(p1.x - cx, p1.y - cy);
+  // Translate to the first point so survey coordinates do not dominate the determinant.
+  const u=p2.x-p1.x, v=p2.y-p1.y, x=p3.x-p1.x, y=p3.y-p1.y;
+  const a=u*u+v*v, b=x*x+y*y, D=2*(u*y-v*x);
+  if (Math.abs(D)<=1e-12*Math.sqrt(a*b)) return null;
+  const cx=p1.x+(a*y-b*v)/D, cy=p1.y+(b*u-a*x)/D;
+  const r=Math.hypot(p1.x-cx,p1.y-cy);
+  if (!(r>0 && Number.isFinite(r))) return null;
 
   const a1 = Math.atan2(p1.y - cy, p1.x - cx);
   const a2 = Math.atan2(p2.y - cy, p2.x - cx);
@@ -206,17 +204,17 @@ export function lineCircleIntersections(x1: number, y1: number, x2: number, y2: 
   const lenSq = dx * dx + dy * dy;
   if (lenSq === 0) return [];
   const fx = x1 - cx, fy = y1 - cy;
-  const a = lenSq;
-  const b = 2 * (fx * dx + fy * dy);
-  const c = (fx * fx + fy * fy) - r * r;
-  const discriminant = b * b - 4 * a * c;
-  if (discriminant < 0) return [];
+  // Work in distance units to retain both roots even on long construction lines.
+  const length = Math.sqrt(lenSq);
+  const perpendicular = (fx*dy-fy*dx)/length;
+  const heightSq = r*r-perpendicular*perpendicular;
+  if (heightSq < -Number.EPSILON*8*r*r) return [];
+  const half = Math.sqrt(Math.max(0,heightSq));
+  const along = -(fx*dx+fy*dy)/length;
   const pts: Point[] = [];
-  const discRoot = Math.sqrt(discriminant);
-  const t1 = (-b - discRoot) / (2 * a);
-  const t2 = (-b + discRoot) / (2 * a);
+  const t1 = (along-half)/length, t2 = (along+half)/length;
   if (t1 >= 0 && t1 <= 1) pts.push({ x: x1 + t1 * dx, y: y1 + t1 * dy });
-  if (t2 >= 0 && t2 <= 1 && Math.abs(t2 - t1) > 1e-4) pts.push({ x: x1 + t2 * dx, y: y1 + t2 * dy });
+  if (t2 >= 0 && t2 <= 1 && t2 !== t1) pts.push({ x: x1 + t2 * dx, y: y1 + t2 * dy });
   return pts;
 }
 
@@ -361,19 +359,9 @@ export function entityToFlattenShapes(e: any): any[] {
       new Flatten.Segment(p4, p1)
     ];
   } else if (e.type === 'polyline' && e.points && e.points.length > 1) {
-    const segs: any[] = [];
-    for (let i = 0; i < e.points.length - 1; i++) {
-      segs.push(new Flatten.Segment(
-        new Flatten.Point(e.points[i].x, e.points[i].y),
-        new Flatten.Point(e.points[i + 1].x, e.points[i + 1].y)
-      ));
-    }
-    if (e.closed) {
-      const last = e.points[e.points.length - 1];
-      const first = e.points[0];
-      segs.push(new Flatten.Segment(new Flatten.Point(last.x, last.y), new Flatten.Point(first.x, first.y)));
-    }
-    return segs;
+    return pathEdges(e).map(({a,b,arc})=>arc
+      ? new Flatten.Arc(new Flatten.Point(arc.cx,arc.cy),arc.r,arc.startAngle,arc.endAngle,arc.ccw)
+      : new Flatten.Segment(new Flatten.Point(a.x,a.y),new Flatten.Point(b.x,b.y)));
   }
   return [];
 }

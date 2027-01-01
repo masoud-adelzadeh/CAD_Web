@@ -2,6 +2,7 @@
    Separates viewport layout from drafting state; never serializes drawing data.
    All panel preferences remain in the local browser. */
 
+import { createCatalogPanel } from '../catalog/panel';
 import { executeCommand } from '../commands';
 import { logConsole } from '../ui';
 
@@ -18,7 +19,8 @@ const PANEL_INFO: Record<string, PanelConfig> = {
   tools: { title: 'Tool Sets', icon: '☷', slot: 'left', open: true },
   layers: { title: 'Layers', icon: '▱', slot: 'right', open: true },
   properties: { title: 'Properties', icon: '▤', slot: 'right', open: true },
-  drafting: { title: 'Drafting & OSNAP', icon: '⊞', slot: 'right', open: false }
+  drafting: { title: 'Drafting & OSNAP', icon: '⊞', slot: 'right', open: false },
+  catalog: { title: 'CAD Library', icon: '▧', slot: 'float', open: false }
 };
 
 const WDEFAULT = {
@@ -37,7 +39,7 @@ const WDEFAULT = {
         open: o.open,
         order: i,
         weight: 1,
-        rect: { x: 230 + i * 24, y: 72 + i * 24, w: 320, h: 360 }
+        rect: id === 'catalog' ? { x: 20, y: 10, w: 820, h: 650 } : { x: 230 + i * 24, y: 72 + i * 24, w: 320, h: 360 }
       }
     ])
   )
@@ -703,7 +705,7 @@ export function initWorkspaceDock() {
     consoleGrip.ondblclick = () => toggle('console');
   }
 
-  for (const [id, content] of Object.entries({ tools: toolContent, ...oldTabs })) {
+  for (const [id, content] of Object.entries({ tools: toolContent, ...oldTabs, catalog: createCatalogPanel() })) {
     if (content) panels[id] = makePane(id, content);
   }
 
